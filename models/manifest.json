@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "note": "Weights are downloaded on first run, never committed. sha256 values are pinned per release; null means not pinned yet and the downloader refuses to use the file outside development mode.",
+  "models": [
+    { "id": "holo-3.1-4b", "role": "hands", "source": "hf:Hcompany/Holo-3.1-4B", "license": "Apache-2.0", "profiles": ["small"], "sha256": null },
+    { "id": "holo-3.1-9b", "role": "hands", "source": "hf:Hcompany/Holo-3.1-9B", "license": "Apache-2.0", "profiles": ["standard"], "sha256": null },
+    { "id": "gui-owl-1.5-8b", "role": "hands", "source": "hf:mPLUG/GUI-Owl-1.5-8B-Instruct", "license": "MIT", "profiles": ["standard"], "alternative": true, "sha256": null },
+    { "id": "holo-3.1-35b-a3b", "role": "hands", "source": "hf:Hcompany/Holo-3.1-35B-A3B", "license": "Apache-2.0", "profiles": ["max"], "sha256": null },
+    { "id": "holo3-35b-a3b", "role": "hands", "source": "hf:Hcompany/Holo3-35B-A3B", "license": "Apache-2.0", "profiles": ["max"], "alternative": true, "sha256": null },
+
+    { "id": "qwen3.5-4b", "role": "talker", "source": "hf:Qwen/Qwen3.5-4B", "license": "Apache-2.0", "profiles": ["small"], "sha256": null },
+    { "id": "qwen3.5-9b", "role": "talker", "source": "hf:Qwen/Qwen3.5-9B", "license": "Apache-2.0", "profiles": ["standard"], "sha256": null },
+    { "id": "qwen3.8-27b", "role": "talker", "source": "hf:Qwen/Qwen3.8-27B", "license": "Apache-2.0", "profiles": ["max"], "sha256": null },
+
+    { "id": "qwen3.5-2b", "role": "judge", "source": "hf:Qwen/Qwen3.5-2B", "license": "Apache-2.0", "profiles": ["small", "standard"], "sha256": null },
+    { "id": "qwen3.5-4b-judge", "role": "judge", "source": "hf:Qwen/Qwen3.5-4B", "license": "Apache-2.0", "profiles": ["max"], "sha256": null },
+
+    { "id": "parakeet-tdt-0.6b-v3", "role": "stt", "source": "hf:nvidia/parakeet-tdt-0.6b-v3", "license": "CC-BY-4.0", "languages": ["uk", "en"], "profiles": ["small", "standard", "max"], "sha256": null },
+    { "id": "piper-uk_UA", "role": "tts", "source": "hf:rhasspy/piper-voices/uk/uk_UA", "license": "MIT", "languages": ["uk"], "profiles": ["small", "standard", "max"], "sha256": null },
+    { "id": "kokoro-82m", "role": "tts", "source": "hf:hexgrad/Kokoro-82M", "license": "Apache-2.0", "languages": ["en"], "profiles": ["small", "standard", "max"], "sha256": null }
+  ]
+}

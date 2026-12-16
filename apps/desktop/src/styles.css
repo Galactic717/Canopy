@@ -1,0 +1,55 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color-scheme: light dark;
+}
+body {
+  margin: 0;
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  gap: 8px;
+  padding: 12px;
+  box-sizing: border-box;
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: gray;
+}
+.dot.on {
+  background: #2e9d5b;
+}
+.stop {
+  margin-left: auto;
+}
+.log {
+  flex: 1;
+  overflow-y: auto;
+}
+.log .user {
+  text-align: right;
+}
+.log .system {
+  opacity: 0.7;
+  font-style: italic;
+}
+.confirm {
+  border: 1px solid #d08a00;
+  border-radius: 8px;
+  padding: 8px;
+}
+.input {
+  display: flex;
+  gap: 8px;
+}
+.input input {
+  flex: 1;
+}

@@ -1,0 +1,45 @@
+// Mirrors protocol/schema/*.json. Keep in sync; CI checks the kind list.
+
+export type RiskLevel = "read" | "reversible" | "sensitive" | "forbidden";
+
+export const ACTION_KINDS = [
+  "click",
+  "double_click",
+  "type",
+  "key",
+  "scroll",
+  "drag",
+  "open_app",
+  "wait",
+  "zoom",
+] as const;
+export type ActionKind = (typeof ACTION_KINDS)[number];
+
+export interface Target {
+  x?: number;
+  y?: number;
+  role?: string;
+  name?: string;
+  app?: string;
+}
+
+export interface Action {
+  id: string;
+  kind: ActionKind;
+  target?: Target;
+  to?: Target;
+  text?: string;
+  keys?: string[];
+  dx?: number;
+  dy?: number;
+  app?: string;
+  ms?: number;
+  reason?: string;
+}
+
+export type AgentEvent =
+  | { type: "agent_say"; text: string }
+  | { type: "action_request"; action: Action; risk: RiskLevel }
+  | { type: "confirm_request"; action: Action; summary: string }
+  | { type: "action_result"; action_id: string; ok: boolean; error?: string }
+  | { type: "stop"; reason: string };

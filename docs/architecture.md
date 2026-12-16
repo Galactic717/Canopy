@@ -1,0 +1,63 @@
+# Architecture
+
+Canopy has three parts: a **client** (Tauri, Rust + React), an **agent core**
+(Python) and **local models**. Every action passes the core's policy engine and
+judge, and then the client's executor checks it again before it touches the
+mouse or keyboard.
+
+```
+┌──────── Client · Tauri (Rust) ───────┐   ┌──────── Core · Python ────────┐   ┌──── Models · local ────┐
+│ UI: panel, timeline, confirm cards   │◄─►│ Voice pipeline (Pipecat)      │◄─►│ Parakeet → LLM → Piper │
+│ Capture: frames + a11y tree          │──►│ Orchestrator: talker + hands  │◄─►│ Holo / GUI-Owl         │
+│ Executor: input, overlay, stop       │◄──│ Policy engine + judge         │◄─►│ Judge model            │
+└──────────────────────────────────────┘   └───────────────────────────────┘   └────────────────────────┘
+```
+
+## Voice and text loop
+
+1. Microphone audio goes through Silero VAD and a smart-turn model that detect
+   the end of an utterance. Chat text enters the same path as a
+   `user_message` event.
+2. Parakeet v3 transcribes Ukrainian and English as a stream.
+3. The orchestrator runs two channels in parallel. **Talker**: a conversational
+   model that answers, asks for clarification and narrates steps. **Hands**: a
+   GUI model that plans and performs actions.
+4. Piper speaks short replies. When the user starts talking, speech stops and
+   the action queue pauses.
+5. MVP latency targets on the standard profile: first voice reaction under
+   1.5 s, one action step under 3 s.
+
+## Computer control
+
+- **Perception:** a 2–5 fps frame stream with change detection. The model gets a
+  new frame only when something changed, together with a compact snapshot of the
+  active window's accessibility tree.
+- **Actions:** a typed schema (`protocol/schema/action.schema.json`):
+  `click`, `double_click`, `type`, `key`, `scroll`, `drag`, `open_app`, `wait`,
+  `zoom`. Coordinates are logical pixels.
+- **Targeting:** an accessibility element (role + name) first, model pixel
+  coordinates otherwise.
+- **Reflexes:** simple steps such as scrolling or pressing a button already found
+  run without calling the large model.
+- **Executor (Rust):** draws a "where I'll click" overlay, performs the action
+  and returns the result with a fresh frame.
+
+## Models and hardware profiles
+
+The model router assigns three roles: talker, hands and judge. Which models fill
+them depends on the hardware profile detected on first run.
+
+| Profile | Hardware | Models |
+|---|---|---|
+| `small` | 8–16 GB RAM, CPU or weak GPU | Holo-3.1-4B, Qwen3.5 2B–4B |
+| `standard` | 16–32 GB, Apple Silicon or GPU with 12 GB+ | Holo-3.1-9B or GUI-Owl-1.5-8B, mid-size Qwen3.5 |
+| `max` | Mac with 32 GB+ or GPU with 24 GB+ | Holo3 / Holo-3.1-35B-A3B, Qwen3.8 27B |
+
+The boundaries are a starting point and will be set by measurements in stage 0.
+
+## Safety
+
+See [threat-model.md](threat-model.md). In short: risk is decided by fixed
+rules in code and a judge model, never by the hands model alone; sensitive
+actions wait for an explicit confirmation; forbidden actions stop the agent and
+hand control back to the user; the Rust executor keeps its own deny list.
