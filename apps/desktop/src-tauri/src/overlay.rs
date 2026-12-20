@@ -35,7 +35,7 @@ fn exclude_from_capture(window: &tauri::WebviewWindow) {
     if let Ok(hwnd) = window.hwnd() {
         // SAFETY: the handle belongs to a live window of this process.
         unsafe {
-            SetWindowDisplayAffinity(hwnd.0 as *mut std::ffi::c_void, WDA_EXCLUDEFROMCAPTURE);
+            SetWindowDisplayAffinity(hwnd.0, WDA_EXCLUDEFROMCAPTURE);
         }
     }
 }
