@@ -121,6 +121,8 @@ def serve(lines: Iterable[str], server: Server) -> None:
 def data_dir() -> Path:
     if "CANOPY_DATA_DIR" in os.environ:
         return Path(os.environ["CANOPY_DATA_DIR"])
+    if sys.platform == "win32" and "APPDATA" in os.environ:
+        return Path(os.environ["APPDATA"]) / "Canopy"
     if sys.platform == "darwin":
         return Path.home() / "Library" / "Application Support" / "Canopy"
     return Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share")) / "canopy"
@@ -130,7 +132,10 @@ def main() -> None:
     profile = choose_profile(detect_hardware())
     config = RuntimeConfig.from_env()
     hands = ModelHands(
-        ChatClient(config.base_url, config.timeout), config.hands_model, config.coords
+        ChatClient(config.base_url, config.timeout),
+        config.hands_model,
+        config.coords,
+        platform=sys.platform,
     )
     print(
         f"canopy-core {__version__}: profile {profile}, hands {config.hands_model} "

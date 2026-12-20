@@ -36,3 +36,11 @@ def test_point_outside_the_screenshot_is_rejected():
 
 def test_done():
     assert parse_step('{"done": "Погода: +3°C"}', "pixel", FRAME).done == "Погода: +3°C"
+
+
+def test_windows_prompt_mentions_ctrl():
+    from canopy_core.agent.hands import ModelHands
+
+    hands = ModelHands(client=None, model="m", platform="win32")
+    system = hands.messages("goal", [], FRAME)[0]["content"]
+    assert "Windows" in system and "ctrl" in system

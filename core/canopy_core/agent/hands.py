@@ -25,6 +25,7 @@ Kinds and their fields:
 - wait: "ms": <milliseconds, at most 5000>
 
 Coordinates are {coords_hint}.
+{platform_hint}
 
 When the goal is reached, or cannot be reached, reply:
 {{"done": "<one short sentence for the user, in the user's language>"}}
@@ -36,6 +37,16 @@ COORD_HINTS = {
     "pixel": "pixels of the screenshot, origin at the top left",
     "norm1": "fractions of the screenshot from 0 to 1, origin at the top left",
     "norm1000": "thousandths of the screenshot from 0 to 1000, origin at the top left",
+}
+
+
+PLATFORM_HINTS = {
+    "win32": (
+        "The computer runs Windows. Shortcuts use ctrl (ctrl+l focuses the browser's "
+        "address bar). To start an app, use open_app with its name as shown in the "
+        'Start menu, for example "Microsoft Edge".'
+    ),
+    "darwin": "The computer runs macOS. Shortcuts use cmd (cmd+l focuses the address bar).",
 }
 
 
@@ -127,14 +138,20 @@ def parse_step(text: str, coords: str, frame: FrameInfo) -> Step:
 
 
 class ModelHands:
-    def __init__(self, client: ChatClient, model: str, coords: str = "pixel") -> None:
+    def __init__(
+        self, client: ChatClient, model: str, coords: str = "pixel", platform: str = "win32"
+    ) -> None:
         self.client = client
         self.model = model
         self.coords = coords
+        self.platform = platform
 
     def messages(self, goal: str, history: list[str], frame: FrameInfo) -> list[dict[str, Any]]:
         system = SYSTEM_PROMPT.format(
-            width=frame.width, height=frame.height, coords_hint=COORD_HINTS[self.coords]
+            width=frame.width,
+            height=frame.height,
+            coords_hint=COORD_HINTS[self.coords],
+            platform_hint=PLATFORM_HINTS.get(self.platform, ""),
         )
         past = "\n".join(f"{n}. {h}" for n, h in enumerate(history[-12:], 1)) or "none yet"
         return [

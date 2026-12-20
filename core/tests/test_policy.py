@@ -19,6 +19,12 @@ def act(**kw):
         (act(kind="click", target={"role": "button", "name": "Видалити"}), RiskLevel.SENSITIVE),
         (act(kind="key", keys=["cmd", "backspace"]), RiskLevel.SENSITIVE),
         (act(kind="open_app", app="1Password 8"), RiskLevel.FORBIDDEN),
+        (act(kind="open_app", app="PowerShell"), RiskLevel.FORBIDDEN),
+        (act(kind="open_app", app="Windows Terminal"), RiskLevel.FORBIDDEN),
+        (act(kind="open_app", app="Microsoft Edge"), RiskLevel.REVERSIBLE),
+        (act(kind="key", keys=["Win", "R"]), RiskLevel.SENSITIVE),
+        (act(kind="key", keys=["alt", "F4"]), RiskLevel.SENSITIVE),
+        (act(kind="key", keys=["control", "c"]), RiskLevel.REVERSIBLE),
         (
             act(kind="click", target={"role": "AXSecureTextField", "name": "Password"}),
             RiskLevel.FORBIDDEN,

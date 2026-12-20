@@ -10,12 +10,12 @@ OpenAI-compatible server.
 
 1. Start a local server with the model, for example Ollama
    (`http://localhost:11434/v1`), an `llama-server` from llama.cpp
-   (`http://localhost:8080/v1`) or `mlx_lm.server`.
+   (`http://localhost:8080/v1`), or `mlx_lm.server` on a Mac.
 2. Prepare a dataset: PNG screenshots plus a JSONL file with one line per
    target, for example
    `{"image": "shots/finder.png", "instruction": "Click Downloads", "bbox": [12, 210, 140, 232]}`.
-   Real screenshots of your own Mac work best; 30–50 targets across Safari,
-   Finder and System Settings are enough for a first comparison.
+   Real screenshots of your own PC work best; 30–50 targets across Edge,
+   File Explorer and Settings are enough for a first comparison.
 3. Run, once per model:
 
    ```sh

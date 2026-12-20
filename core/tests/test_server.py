@@ -1,5 +1,6 @@
 import io
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -55,7 +56,7 @@ def test_runs_as_a_module(tmp_path):
         text=True,
         timeout=30,
         check=True,
-        env={"CANOPY_DATA_DIR": str(tmp_path), "PATH": "/usr/bin:/bin"},
+        env={**os.environ, "CANOPY_DATA_DIR": str(tmp_path)},
     )
     types = [json.loads(line)["type"] for line in proc.stdout.splitlines()]
     assert types == ["ready"]

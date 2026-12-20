@@ -4,8 +4,8 @@ An open-source, local-first computer-use agent you talk to by voice or text.
 It sees the screen, clicks and types for you, and asks before anything that
 sends, deletes, pays or publishes. Models run on your own machine by default.
 
-> **Status:** stage 1 in progress: a text agent that drives macOS with a local
-> model. Not tested on a real Mac yet.
+> **Status:** stage 1 code is in, stage 2 (voice) in progress. Windows 10/11 is
+> the main platform. Not yet tested on a real PC.
 > See [docs/roadmap.md](docs/roadmap.md).
 
 ## How it fits together
@@ -44,8 +44,9 @@ sandbox/             disposable desktop for testing
 ## Development
 
 Requirements: Python 3.12+, [uv](https://docs.astral.sh/uv/), Node 22 with
-pnpm, and a stable Rust toolchain. On Linux, Tauri also needs the WebKitGTK
-development packages listed in `.github/workflows/ci.yml`.
+pnpm, and a stable Rust toolchain. On Windows, Rust needs the Visual Studio
+Build Tools with the C++ workload; WebView2 ships with Windows 10/11. On
+Linux, Tauri needs the development packages listed in `.github/workflows/ci.yml`.
 
 ```sh
 # Core
@@ -62,10 +63,12 @@ The agent talks to a local OpenAI-compatible server. Settings, all optional:
 | `CANOPY_LLM_URL` | `http://localhost:11434/v1` | Local model server (Ollama shown) |
 | `CANOPY_HANDS_MODEL` | `holo-3.1-9b` | Model name as the server knows it |
 | `CANOPY_HANDS_COORDS` | `pixel` | How the model reports points: `pixel`, `norm1` or `norm1000` |
-| `CANOPY_DATA_DIR` | `~/Library/Application Support/Canopy` | Where the audit log is kept |
+| `CANOPY_DATA_DIR` | `%APPDATA%\Canopy` | Where the audit log is kept |
 
-On first start macOS asks for Screen Recording and Accessibility. While the
-agent runs, pressing Esc twice stops it.
+While the agent runs, pressing Esc twice stops it. On Windows the agent
+cannot control windows that run as administrator, because Windows blocks input
+from normal apps to elevated ones; that is intended. (On macOS the app asks for
+Screen Recording and Accessibility first.)
 
 ## License
 

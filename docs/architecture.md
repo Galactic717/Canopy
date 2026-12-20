@@ -59,8 +59,8 @@ them depends on the hardware profile detected on first run.
 | Profile | Hardware | Models |
 |---|---|---|
 | `small` | 8–16 GB RAM, CPU or weak GPU | Holo-3.1-4B, Qwen3.5 2B–4B |
-| `standard` | 16–32 GB, Apple Silicon or GPU with 12 GB+ | Holo-3.1-9B or GUI-Owl-1.5-8B, mid-size Qwen3.5 |
-| `max` | Mac with 32 GB+ or GPU with 24 GB+ | Holo3 / Holo-3.1-35B-A3B, Qwen3.8 27B |
+| `standard` | 16–32 GB RAM and a GPU with 12 GB+ (or Apple Silicon with 16 GB+) | Holo-3.1-9B or GUI-Owl-1.5-8B, mid-size Qwen3.5 |
+| `max` | GPU with 24 GB+ (or Apple Silicon with 32 GB+) | Holo3 / Holo-3.1-35B-A3B, Qwen3.8 27B |
 
 The boundaries are a starting point and will be set by measurements in stage 0.
 

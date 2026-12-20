@@ -26,19 +26,19 @@ We use **stack A**.
 |---|---|
 | Desktop shell | Tauri 2 (Rust) |
 | UI | React + TypeScript + Vite inside Tauri |
-| Screen capture | ScreenCaptureKit on macOS, `xcap` on Windows/Linux |
-| Input | `enigo`, later native CGEvent / SendInput |
-| Accessibility tree | macOS AX API, Windows UI Automation, Linux AT-SPI |
+| Screen capture | `xcap` (Windows Graphics Capture on Windows; ScreenCaptureKit on macOS) |
+| Input | `enigo`, later native SendInput (Windows) / CGEvent (macOS) |
+| Accessibility tree | Windows UI Automation first; macOS AX API and Linux AT-SPI later |
 | Agent core | Python 3.12+, asyncio, `uv` |
 | Voice pipeline | Pipecat (VAD, end-of-turn, interruptions) |
-| Model runtime | Ollama, llama.cpp, MLX-LM (Apple Silicon) or vLLM (NVIDIA), all through an OpenAI-compatible API |
+| Model runtime | Ollama, llama.cpp, vLLM (NVIDIA), or MLX-LM on Apple Silicon, all through an OpenAI-compatible API |
 | "Hands" (GUI) model | Holo-3.1 4B/9B, Holo3-35B-A3B or GUI-Owl-1.5-8B, chosen by hardware profile |
 | "Talker" model | Qwen3.5 / Qwen3.8 family |
 | Judge model | Small local LLM plus fixed rules in code |
 | Speech-to-text | NVIDIA Parakeet TDT 0.6B v3 (covers Ukrainian), faster-whisper as fallback |
 | Text-to-speech | Piper (uk_UA voices), Kokoro for English |
 | Cloud models | Optional adapters (Claude, OpenAI, Gemini), **off by default** |
-| Packaging | Python core as a Tauri sidecar, signed and notarized on macOS |
+| Packaging | Python core as a Tauri sidecar, Authenticode-signed installer on Windows |
 
 Model weights are never bundled. They are downloaded on first run from a
 manifest (`models/manifest.json`) with checksums.
@@ -56,3 +56,4 @@ manifest (`models/manifest.json`) with checksums.
   can be rewritten later without breaking the other.
 - The repository is Apache-2.0 (decided 2026-12-20). Models with
   non-commercial licenses are never loaded by default.
+- Windows 10/11 is the main platform (decided 2026-12-20); macOS is secondary.

@@ -180,8 +180,26 @@ impl InputDriver for EnigoDriver {
 
 /// Open an application by name. The executor's deny-list has already run.
 fn open_app(name: &str) -> Result<(), String> {
-    if name.contains('/') || name.starts_with('-') {
-        return Err("open_app takes an application name, not a path or option".into());
+    let plain = !name.trim().is_empty()
+        && name.len() <= 80
+        && !name.starts_with('-')
+        && name
+            .chars()
+            .all(|c| c.is_alphanumeric() || matches!(c, ' ' | '.' | '-' | '_' | '+' | '(' | ')'));
+    if !plain {
+        return Err("open_app takes an application name, not a path, option or command".into());
+    }
+    // On Windows the Start menu finds apps by the name the user sees, and no
+    // shell or command line is involved.
+    #[cfg(target_os = "windows")]
+    {
+        let mut enigo = EnigoDriver::connect()?;
+        enigo.key(Key::Meta, Direction::Click).map_err(err)?;
+        std::thread::sleep(Duration::from_millis(500));
+        enigo.text(name).map_err(err)?;
+        std::thread::sleep(Duration::from_millis(800));
+        enigo.key(Key::Return, Direction::Click).map_err(err)?;
+        Ok(())
     }
     #[cfg(target_os = "macos")]
     {
@@ -196,9 +214,9 @@ fn open_app(name: &str) -> Result<(), String> {
             Err(format!("could not open {name}"))
         }
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     {
-        Err("open_app is only implemented on macOS for now".into())
+        Err("open_app is not implemented on this platform yet".into())
     }
 }
 
@@ -227,6 +245,8 @@ mod tests {
     #[test]
     fn open_app_rejects_paths() {
         assert!(open_app("/bin/sh").is_err());
+        assert!(open_app(r"C:\Windows\System32\cmd.exe").is_err());
+        assert!(open_app("notepad & calc").is_err());
         assert!(open_app("-n").is_err());
     }
 }

@@ -27,7 +27,9 @@ def test_choose_profile(hw, expected):
 
 
 def test_detect_hardware_runs():
-    assert detect_hardware().ram_gb >= 0
+    hw = detect_hardware()
+    assert hw.ram_gb > 0
+    assert hw.gpu_vram_gb >= 0
 
 
 def test_manifest_covers_every_role_on_every_profile():

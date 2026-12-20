@@ -10,10 +10,15 @@ permissions:
 
 jobs:
   core:
-    name: Python core
-    runs-on: ubuntu-latest
+    name: Python core (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
     defaults:
       run:
+        shell: bash
         working-directory: core
     steps:
       - uses: actions/checkout@v4
@@ -29,6 +34,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
+        shell: bash
         working-directory: apps/desktop
     steps:
       - uses: actions/checkout@v4
@@ -48,10 +54,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, ubuntu-latest]
+        os: [windows-latest, macos-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     defaults:
       run:
+        shell: bash
         working-directory: apps/desktop/src-tauri
     steps:
       - uses: actions/checkout@v4

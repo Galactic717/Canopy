@@ -14,6 +14,7 @@ use crate::input::InputDriver;
 use crate::protocol::{Action, ActionKind, Target};
 
 const FORBIDDEN_APPS: &[&str] = &[
+    "credential manager",
     "1password",
     "bitwarden",
     "keepass",
@@ -21,6 +22,24 @@ const FORBIDDEN_APPS: &[&str] = &[
     "dashlane",
     "keychain access",
     "passwords",
+];
+
+/// Shells and system editors, matched against the whole name.
+const FORBIDDEN_EXACT_APPS: &[&str] = &[
+    "cmd",
+    "cmd.exe",
+    "command prompt",
+    "powershell",
+    "powershell.exe",
+    "pwsh",
+    "windows powershell",
+    "windows terminal",
+    "wt",
+    "wt.exe",
+    "terminal",
+    "iterm",
+    "regedit",
+    "registry editor",
 ];
 
 const FORBIDDEN_ROLES: &[&str] = &["axsecuretextfield", "passwordbox", "password text"];
@@ -52,6 +71,10 @@ const SENSITIVE_WORDS: &[&str] = &[
 
 /// Chords that commit, destroy or reach the system. Lower-case, order-insensitive.
 const SENSITIVE_CHORDS: &[&[&str]] = &[
+    &["alt", "f4"],
+    &["cmd", "r"],
+    &["cmd", "x"],
+    &["ctrl", "shift", "esc"],
     &["cmd", "backspace"],
     &["cmd", "delete"],
     &["shift", "delete"],
@@ -82,16 +105,31 @@ fn targets(action: &Action) -> impl Iterator<Item = &Target> {
     action.target.iter().chain(action.to.iter())
 }
 
+/// Same aliases as the core's policy: "cmd" is also the Windows key.
+pub fn normalize_key(key: &str) -> String {
+    let key = key.to_lowercase();
+    match key.as_str() {
+        "command" | "meta" | "super" | "win" | "windows" => "cmd".into(),
+        "control" => "ctrl".into(),
+        "option" | "opt" => "alt".into(),
+        "return" => "enter".into(),
+        "del" => "delete".into(),
+        "escape" => "esc".into(),
+        _ => key,
+    }
+}
+
 fn chord_matches(keys: &[String], chord: &[&str]) -> bool {
-    let pressed: HashSet<String> = keys.iter().map(|k| k.to_lowercase()).collect();
+    let pressed: HashSet<String> = keys.iter().map(|k| normalize_key(k)).collect();
     let wanted: HashSet<String> = chord.iter().map(|k| k.to_string()).collect();
     pressed == wanted
 }
 
 fn is_forbidden_app(name: Option<&str>) -> bool {
     name.map(|n| {
-        let n = n.to_lowercase();
-        FORBIDDEN_APPS.iter().any(|app| n.contains(app))
+        let n = n.trim().to_lowercase();
+        FORBIDDEN_EXACT_APPS.contains(&n.as_str())
+            || FORBIDDEN_APPS.iter().any(|app| n.contains(app))
     })
     .unwrap_or(false)
 }
@@ -101,7 +139,7 @@ pub fn check(action: &Action) -> Result<bool, ExecError> {
     if is_forbidden_app(action.app.as_deref())
         || targets(action).any(|t| is_forbidden_app(t.app.as_deref()))
     {
-        return Err(ExecError::Forbidden("password manager"));
+        return Err(ExecError::Forbidden("password manager or command line"));
     }
     if targets(action).any(|t| {
         t.role
@@ -245,8 +283,32 @@ mod tests {
         let a = action(r#"{"id":"a","kind":"open_app","app":"1Password"}"#);
         assert_eq!(
             ex.execute(&a),
-            Err(ExecError::Forbidden("password manager"))
+            Err(ExecError::Forbidden("password manager or command line"))
         );
+    }
+
+    #[test]
+    fn command_lines_are_refused() {
+        let (mut ex, _) = executor();
+        for app in ["PowerShell", "cmd", "Windows Terminal"] {
+            let a = action(&format!(r#"{{"id":"a","kind":"open_app","app":"{app}"}}"#));
+            assert!(
+                matches!(ex.execute(&a), Err(ExecError::Forbidden(_))),
+                "{app}"
+            );
+        }
+        let edge = action(r#"{"id":"e","kind":"open_app","app":"Microsoft Edge"}"#);
+        assert_eq!(check(&edge), Ok(false));
+    }
+
+    #[test]
+    fn windows_run_dialog_needs_confirmation() {
+        let (mut ex, _) = executor();
+        let a = action(r#"{"id":"r","kind":"key","keys":["Win","r"]}"#);
+        assert!(matches!(
+            ex.execute(&a),
+            Err(ExecError::NeedsConfirmation(_))
+        ));
     }
 
     #[test]

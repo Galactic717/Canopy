@@ -105,10 +105,10 @@ fn on_core_event(app: &AppHandle, event: Event) {
                 },
             );
             if action.kind == ActionKind::Key
-                && action.keys.iter().any(|k| {
-                    let k = k.to_lowercase();
-                    k == "esc" || k == "escape"
-                })
+                && action
+                    .keys
+                    .iter()
+                    .any(|k| executor::normalize_key(k) == "esc")
             {
                 if let Ok(mut esc) = state.esc.lock() {
                     esc.own_press(Instant::now());

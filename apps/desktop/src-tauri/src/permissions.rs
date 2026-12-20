@@ -53,7 +53,18 @@ pub fn check() -> Permissions {
     }
 }
 
-#[cfg(not(target_os = "macos"))]
+/// Windows needs no per-app grant for capture or input. Input cannot reach
+/// windows that run as administrator (UIPI), which is intended.
+#[cfg(target_os = "windows")]
+pub fn check() -> Permissions {
+    let _ = status;
+    Permissions {
+        screen_recording: Status::Granted,
+        accessibility: Status::Granted,
+    }
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
 pub fn check() -> Permissions {
     let _ = status;
     Permissions {
