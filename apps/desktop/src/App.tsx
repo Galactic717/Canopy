@@ -1,18 +1,58 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import type { AgentEvent } from "./protocol";
+import type { Action, AgentEvent, Permissions } from "./protocol";
 
 type Line = { who: "user" | "agent" | "system"; text: string };
 type Pending = Extract<AgentEvent, { type: "confirm_request" }>;
 
 const inTauri = "__TAURI_INTERNALS__" in window;
 
+function describe(action: Action): string {
+  const t = action.target;
+  const where = t?.name ? ` «${t.name}»` : t?.x !== undefined ? ` (${Math.round(t.x)}, ${Math.round(t.y ?? 0)})` : "";
+  switch (action.kind) {
+    case "type":
+      return `Вводжу текст`;
+    case "key":
+      return `Натискаю ${action.keys?.join("+")}`;
+    case "open_app":
+      return `Відкриваю ${action.app}`;
+    case "scroll":
+      return "Прокручую";
+    case "wait":
+      return "Чекаю";
+    default:
+      return `${action.kind}${where}`;
+  }
+}
+
+const STOP_REASONS: Record<string, string> = {
+  user_hotkey: "подвійний Esc",
+  user_button: "кнопка Стоп",
+  user_input: "ваша відповідь",
+  policy: "правила безпеки",
+  error: "помилка",
+  done: "завдання виконано",
+  step_limit: "ліміт кроків",
+};
+
 export function App() {
   const [lines, setLines] = useState<Line[]>([]);
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState<Pending | null>(null);
   const [running, setRunning] = useState(false);
+  const [perms, setPerms] = useState<Permissions | null>(null);
+
+  async function checkPermissions() {
+    if (inTauri) setPerms(await invoke<Permissions>("permissions"));
+  }
+
+  useEffect(() => {
+    void checkPermissions();
+    const timer = setInterval(() => void checkPermissions(), 3000);
+    return () => clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     if (!inTauri) return;
@@ -26,6 +66,9 @@ export function App() {
           break;
         case "error":
           setLines((l) => [...l, { who: "system", text: `Помилка: ${payload.message}` }]);
+          break;
+        case "action_request":
+          setLines((l) => [...l, { who: "system", text: describe(payload.action) }]);
           break;
         case "action_result":
           if (!payload.ok) {
@@ -44,7 +87,12 @@ export function App() {
         case "stop":
           setRunning(false);
           setPending(null);
-          setLines((l) => [...l, { who: "system", text: `Зупинено: ${payload.reason}` }]);
+          if (payload.reason !== "done") {
+            setLines((l) => [
+              ...l,
+              { who: "system", text: `Зупинено: ${STOP_REASONS[payload.reason] ?? payload.reason}` },
+            ]);
+          }
           break;
       }
     });
@@ -91,6 +139,16 @@ export function App() {
         </button>
       </header>
 
+      {perms && (perms.screen_recording === "denied" || perms.accessibility === "denied") && (
+        <section className="confirm" role="alert">
+          <p>
+            Canopy потрібні дозволи «Запис екрана» та «Універсальний доступ» у Системних
+            параметрах. Після «Запису екрана» macOS може попросити перезапустити застосунок.
+          </p>
+          <button onClick={() => void invoke("request_permissions")}>Відкрити налаштування</button>
+        </section>
+      )}
+
       <section className="log" aria-live="polite">
         {lines.map((l, i) => (
           <p key={i} className={l.who}>
@@ -119,7 +177,7 @@ export function App() {
         <input
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder="Напишіть або утримуйте гарячу клавішу, щоб говорити"
+          placeholder="Що зробити? Подвійний Esc зупиняє агента"
         />
         <button type="submit">Надіслати</button>
       </form>

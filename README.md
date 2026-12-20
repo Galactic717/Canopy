@@ -4,7 +4,8 @@ An open-source, local-first computer-use agent you talk to by voice or text.
 It sees the screen, clicks and types for you, and asks before anything that
 sends, deletes, pays or publishes. Models run on your own machine by default.
 
-> **Status:** stage 0, a project skeleton. Nothing controls the computer yet.
+> **Status:** stage 1 in progress: a text agent that drives macOS with a local
+> model. Not tested on a real Mac yet.
 > See [docs/roadmap.md](docs/roadmap.md).
 
 ## How it fits together
@@ -53,6 +54,18 @@ cd core && uv sync && uv run pytest
 # Desktop app
 cd apps/desktop && pnpm install && pnpm tauri dev
 ```
+
+The agent talks to a local OpenAI-compatible server. Settings, all optional:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `CANOPY_LLM_URL` | `http://localhost:11434/v1` | Local model server (Ollama shown) |
+| `CANOPY_HANDS_MODEL` | `holo-3.1-9b` | Model name as the server knows it |
+| `CANOPY_HANDS_COORDS` | `pixel` | How the model reports points: `pixel`, `norm1` or `norm1000` |
+| `CANOPY_DATA_DIR` | `~/Library/Application Support/Canopy` | Where the audit log is kept |
+
+On first start macOS asks for Screen Recording and Accessibility. While the
+agent runs, pressing Esc twice stops it.
 
 ## License
 

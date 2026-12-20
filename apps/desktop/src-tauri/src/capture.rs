@@ -1,13 +1,93 @@
-//! Screen capture. Stage 1: ScreenCaptureKit on macOS, xcap elsewhere.
+//! Screen capture of the main display with xcap (ScreenCaptureKit on macOS 14+).
 //! Frames stay in memory and go only to the local core; they are never written to disk.
 
+use base64::Engine;
+use image::{imageops::FilterType, ImageFormat, RgbaImage};
+
+use crate::protocol::Rect;
+
+/// Frames are downscaled to this width: GUI models are trained on screenshots
+/// of about this size, and smaller images are faster to encode and to read.
+pub const MAX_WIDTH: u32 = 1280;
+
 pub struct Frame {
+    pub png: Vec<u8>,
     pub width: u32,
     pub height: u32,
-    /// RGBA pixels.
-    pub pixels: Vec<u8>,
+    pub screen: Rect,
+}
+
+impl Frame {
+    pub fn png_base64(&self) -> String {
+        base64::engine::general_purpose::STANDARD.encode(&self.png)
+    }
 }
 
 pub trait Capturer {
     fn capture(&mut self) -> Result<Frame, String>;
+}
+
+/// Downscale (never upscale) and encode as PNG.
+pub fn encode(image: RgbaImage, screen: Rect, max_width: u32) -> Result<Frame, String> {
+    let image = if image.width() > max_width {
+        let height =
+            (image.height() as u64 * max_width as u64 / image.width() as u64).max(1) as u32;
+        image::imageops::resize(&image, max_width, height, FilterType::Triangle)
+    } else {
+        image
+    };
+    let mut png = Vec::new();
+    image
+        .write_to(&mut std::io::Cursor::new(&mut png), ImageFormat::Png)
+        .map_err(|e| e.to_string())?;
+    Ok(Frame {
+        width: image.width(),
+        height: image.height(),
+        png,
+        screen,
+    })
+}
+
+pub struct MainDisplay;
+
+impl Capturer for MainDisplay {
+    fn capture(&mut self) -> Result<Frame, String> {
+        let monitors = xcap::Monitor::all().map_err(|e| e.to_string())?;
+        let monitor = monitors
+            .iter()
+            .find(|m| m.is_primary().unwrap_or(false))
+            .or(monitors.first())
+            .ok_or("no display found")?;
+        let screen = Rect {
+            x: monitor.x().map_err(|e| e.to_string())? as f64,
+            y: monitor.y().map_err(|e| e.to_string())? as f64,
+            width: monitor.width().map_err(|e| e.to_string())? as f64,
+            height: monitor.height().map_err(|e| e.to_string())? as f64,
+        };
+        let image = monitor.capture_image().map_err(|e| e.to_string())?;
+        // xcap's image crate may be a different version from ours; go through raw pixels.
+        let (w, h) = (image.width(), image.height());
+        let image = RgbaImage::from_raw(w, h, image.into_raw()).ok_or("bad frame buffer")?;
+        encode(image, screen, MAX_WIDTH)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn downscales_keeping_aspect() {
+        let screen = Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 1440.0,
+            height: 900.0,
+        };
+        let frame = encode(RgbaImage::new(2880, 1800), screen, 1280).unwrap();
+        assert_eq!((frame.width, frame.height), (1280, 800));
+        assert_eq!(&frame.png[1..4], b"PNG");
+        let small = encode(RgbaImage::new(640, 400), screen, 1280).unwrap();
+        assert_eq!((small.width, small.height), (640, 400));
+    }
 }

@@ -48,6 +48,56 @@
       ]
     },
     {
+      "title": "frame_request",
+      "description": "Core → client: capture the screen now.",
+      "properties": {
+        "type": {
+          "const": "frame_request"
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id"
+      ]
+    },
+    {
+      "title": "frame",
+      "description": "Client → core: a PNG screenshot of the main display, downscaled. `screen` is the display in the coordinate space that actions use; a point (px, py) in the image is (screen.x + px * screen.width / width, screen.y + py * screen.height / height).",
+      "properties": {
+        "type": {
+          "const": "frame"
+        },
+        "id": {
+          "type": "string"
+        },
+        "png_base64": {
+          "type": "string"
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "screen": {
+          "$ref": "#/$defs/rect"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "png_base64",
+        "width",
+        "height",
+        "screen"
+      ]
+    },
+    {
       "title": "action_request",
       "description": "Core → client: perform an action that passed the policy engine.",
       "properties": {
@@ -132,7 +182,7 @@
     },
     {
       "title": "stop",
-      "description": "Either side: stop the session now (double Esc, Stop button, user moved the mouse).",
+      "description": "Either side: the session ended or must end now (double Esc, Stop button, a policy stop, an error, the task is done, or the step limit was reached).",
       "properties": {
         "type": {
           "const": "stop"
@@ -143,7 +193,9 @@
             "user_button",
             "user_input",
             "policy",
-            "error"
+            "error",
+            "done",
+            "step_limit"
           ]
         }
       },
@@ -193,6 +245,30 @@
         "sensitive",
         "forbidden"
       ]
+    },
+    "rect": {
+      "type": "object",
+      "required": [
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        }
+      }
     }
   }
 }

@@ -79,6 +79,16 @@ pub enum RiskLevel {
     Forbidden,
 }
 
+/// A rectangle in the coordinate space that actions use (logical points on macOS).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Rect {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
 /// One line of the protocol, in either direction (protocol/schema/event.schema.json).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
@@ -89,6 +99,16 @@ pub enum Event {
     },
     UserMessage {
         text: String,
+    },
+    FrameRequest {
+        id: String,
+    },
+    Frame {
+        id: String,
+        png_base64: String,
+        width: u32,
+        height: u32,
+        screen: Rect,
     },
     ActionRequest {
         action: Action,
@@ -120,9 +140,11 @@ pub enum Event {
 }
 
 impl Event {
-    pub const TYPES: [&'static str; 9] = [
+    pub const TYPES: [&'static str; 11] = [
         "ready",
         "user_message",
+        "frame_request",
+        "frame",
         "action_request",
         "confirm_request",
         "confirm_response",

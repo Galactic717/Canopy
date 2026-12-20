@@ -7,7 +7,8 @@
 
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use crate::input::InputDriver;
 use crate::protocol::{Action, ActionKind, Target};
@@ -137,24 +138,46 @@ pub fn check(action: &Action) -> Result<bool, ExecError> {
     Ok(sensitive_chord || sensitive_target)
 }
 
-pub struct Executor<D: InputDriver> {
-    driver: D,
-    stop: Arc<AtomicBool>,
-    confirmed: HashSet<String>,
-}
+/// Action ids the user approved in the UI. Shared so the UI can confirm
+/// while the executor is busy with another action.
+#[derive(Clone, Default)]
+pub struct Confirmations(Arc<Mutex<HashSet<String>>>);
 
-impl<D: InputDriver> Executor<D> {
-    pub fn new(driver: D, stop: Arc<AtomicBool>) -> Self {
-        Self {
-            driver,
-            stop,
-            confirmed: HashSet::new(),
+impl Confirmations {
+    pub fn confirm(&self, action_id: &str) {
+        if let Ok(mut set) = self.0.lock() {
+            set.insert(action_id.to_owned());
         }
     }
 
-    /// Record that the user approved this action id in the UI.
-    pub fn confirm(&mut self, action_id: &str) {
-        self.confirmed.insert(action_id.to_owned());
+    pub fn clear(&self) {
+        if let Ok(mut set) = self.0.lock() {
+            set.clear();
+        }
+    }
+
+    /// A confirmation is used once.
+    fn take(&self, action_id: &str) -> bool {
+        self.0
+            .lock()
+            .map(|mut set| set.remove(action_id))
+            .unwrap_or(false)
+    }
+}
+
+pub struct Executor<D: InputDriver> {
+    driver: D,
+    stop: Arc<AtomicBool>,
+    confirmed: Confirmations,
+}
+
+impl<D: InputDriver> Executor<D> {
+    pub fn new(driver: D, stop: Arc<AtomicBool>, confirmed: Confirmations) -> Self {
+        Self {
+            driver,
+            stop,
+            confirmed,
+        }
     }
 
     pub fn execute(&mut self, action: &Action) -> Result<(), ExecError> {
@@ -162,9 +185,21 @@ impl<D: InputDriver> Executor<D> {
             return Err(ExecError::Stopped);
         }
         let sensitive = check(action)?;
-        // A confirmation is used once.
-        if sensitive && !self.confirmed.remove(&action.id) {
+        if sensitive && !self.confirmed.take(&action.id) {
             return Err(ExecError::NeedsConfirmation("sensitive action"));
+        }
+        if action.kind == ActionKind::Wait {
+            // Waits are cut short by a stop.
+            let mut left = action.ms.unwrap_or(0) as u64;
+            while left > 0 {
+                if self.stop.load(Ordering::SeqCst) {
+                    return Err(ExecError::Stopped);
+                }
+                let step = left.min(100);
+                std::thread::sleep(Duration::from_millis(step));
+                left -= step;
+            }
+            return Ok(());
         }
         self.driver.perform(action).map_err(ExecError::Driver)
     }
@@ -190,7 +225,10 @@ mod tests {
 
     fn executor() -> (Executor<Recorder>, Arc<AtomicBool>) {
         let stop = Arc::new(AtomicBool::new(false));
-        (Executor::new(Recorder::default(), stop.clone()), stop)
+        (
+            Executor::new(Recorder::default(), stop.clone(), Confirmations::default()),
+            stop,
+        )
     }
 
     #[test]
@@ -217,7 +255,7 @@ mod tests {
         let a = action(
             r#"{"id":"a","kind":"click","target":{"role":"AXSecureTextField","name":"Password"}}"#,
         );
-        ex.confirm("a");
+        ex.confirmed.confirm("a");
         assert_eq!(
             ex.execute(&a),
             Err(ExecError::Forbidden("secure text field"))
@@ -233,7 +271,7 @@ mod tests {
             ex.execute(&a),
             Err(ExecError::NeedsConfirmation(_))
         ));
-        ex.confirm("s1");
+        ex.confirmed.confirm("s1");
         assert_eq!(ex.execute(&a), Ok(()));
         assert!(matches!(
             ex.execute(&a),
@@ -249,6 +287,14 @@ mod tests {
             ex.execute(&a),
             Err(ExecError::Forbidden("system key chord"))
         );
+    }
+
+    #[test]
+    fn waits_are_not_sent_to_the_driver() {
+        let (mut ex, _) = executor();
+        let a = action(r#"{"id":"w","kind":"wait","ms":20}"#);
+        assert_eq!(ex.execute(&a), Ok(()));
+        assert!(ex.driver.0.is_empty());
     }
 
     #[test]

@@ -1,0 +1,38 @@
+import pytest
+
+from canopy_core.agent.hands import FrameInfo, StepError, first_json_object, parse_step
+
+FRAME = FrameInfo(png_base64="", width=1280, height=800, screen=(0, 0, 1440, 900))
+
+
+def test_first_json_object_skips_prose_and_braces_in_strings():
+    text = 'Sure! {"thought": "use {braces}", "action": {"kind": "wait", "ms": 10}} trailing'
+    assert first_json_object(text)["action"]["kind"] == "wait"
+
+
+def test_no_json_is_an_error():
+    with pytest.raises(StepError):
+        first_json_object("I will click the button")
+
+
+def test_pixels_are_mapped_to_the_screen():
+    step = parse_step(
+        '{"action": {"kind": "click", "target": {"x": 640, "y": 400}}}', "pixel", FRAME
+    )
+    assert step.action["target"] == {"x": 720.0, "y": 450.0}
+
+
+def test_norm1000_coordinates():
+    step = parse_step(
+        '{"action": {"kind": "click", "target": {"x": 500, "y": 500}}}', "norm1000", FRAME
+    )
+    assert step.action["target"] == {"x": 720.0, "y": 450.0}
+
+
+def test_point_outside_the_screenshot_is_rejected():
+    with pytest.raises(StepError):
+        parse_step('{"action": {"kind": "click", "target": {"x": 5000, "y": 1}}}', "pixel", FRAME)
+
+
+def test_done():
+    assert parse_step('{"done": "Погода: +3°C"}', "pixel", FRAME).done == "Погода: +3°C"

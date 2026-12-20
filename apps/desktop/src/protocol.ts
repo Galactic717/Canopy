@@ -46,3 +46,8 @@ export type AgentEvent =
   | { type: "confirm_request"; action: Action; summary: string }
   | { type: "action_result"; action_id: string; ok: boolean; error?: string }
   | { type: "stop"; reason: string };
+
+export interface Permissions {
+  screen_recording: "granted" | "denied" | "unknown";
+  accessibility: "granted" | "denied" | "unknown";
+}

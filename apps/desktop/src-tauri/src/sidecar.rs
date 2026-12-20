@@ -135,7 +135,10 @@ mod tests {
         assert!(matches!(rx.recv_timeout(wait), Ok(Event::Ready { .. })));
         core.send(&Event::UserMessage { text: "hi".into() })
             .unwrap();
-        assert!(matches!(rx.recv_timeout(wait), Ok(Event::AgentSay { .. })));
+        assert!(matches!(
+            rx.recv_timeout(wait),
+            Ok(Event::FrameRequest { .. })
+        ));
         core.kill();
     }
 }

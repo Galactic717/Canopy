@@ -31,6 +31,9 @@ class Target:
     name: str | None = None
     app: str | None = None
 
+    def to_dict(self) -> dict[str, Any]:
+        return {k: v for k, v in vars(self).items() if v is not None}
+
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Target:
         allowed = {"x", "y", "role", "name", "app"}
@@ -104,3 +107,18 @@ class Action:
             ms=ms,
             reason=data.get("reason"),
         )
+
+    def to_dict(self) -> dict[str, Any]:
+        """The action as a protocol object, without empty fields."""
+        out: dict[str, Any] = {"id": self.id, "kind": self.kind.value}
+        if self.target is not None:
+            out["target"] = self.target.to_dict()
+        if self.to is not None:
+            out["to"] = self.to.to_dict()
+        if self.keys:
+            out["keys"] = list(self.keys)
+        for name in ("text", "dx", "dy", "app", "ms", "reason"):
+            value = getattr(self, name)
+            if value is not None:
+                out[name] = value
+        return out
