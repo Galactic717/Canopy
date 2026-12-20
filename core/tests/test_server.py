@@ -57,7 +57,7 @@ def test_runs_as_a_module(tmp_path):
         text=True,
         timeout=30,
         check=True,
-        env={**os.environ, "CANOPY_DATA_DIR": str(tmp_path)},
+        env={**os.environ, "CANOPY_DATA_DIR": str(tmp_path), "CANOPY_TALKER": "off"},
     )
     types = [json.loads(line)["type"] for line in proc.stdout.splitlines()]
     # No voice models in a fresh data dir: voice reports itself off (in Ukrainian,
@@ -120,3 +120,69 @@ def test_spoken_stop_ends_the_task():
     server.on_utterance("Відкрий Edge")
     server.on_utterance("стоп")
     assert json.loads(out.getvalue().splitlines()[-1]) == {"type": "stop", "reason": "user_input"}
+
+
+class FixedTalker:
+    def __init__(self, route):
+        self.route_value, self.seen = route, []
+
+    def route(self, text, state):
+        self.seen.append((text, state.running))
+        return self.route_value
+
+
+def server_with(route):
+    from canopy_core.agent.talker import Route
+
+    out = io.StringIO()
+    talker = FixedTalker(Route(*route))
+    server = Server(
+        Profile.STANDARD, DoneHands(), Writer(out), spawn=lambda fn: fn(), settle=0, talker=talker
+    )
+    return server, out, talker
+
+
+def lines(out):
+    return [json.loads(line) for line in out.getvalue().splitlines()]
+
+
+def test_a_question_is_answered_without_starting_the_hands():
+    server, out, talker = server_with(("chat", "Привіт! Я Canopy."))
+    server.handle({"type": "user_message", "text": "привіт"})
+    assert lines(out) == [{"type": "agent_say", "text": "Привіт! Я Canopy."}]
+    assert not server.agent.busy and talker.seen == [("привіт", False)]
+
+
+def test_a_question_during_a_task_keeps_the_task_going():
+    server, out, _ = server_with(("question", "Шукаю погоду."))
+    server.agent.start("знайди погоду")
+    server.agent.pause()
+    server.on_utterance("що ти робиш?")
+    assert {"type": "agent_say", "text": "Шукаю погоду."} in lines(out)
+    assert server.agent.busy and not server.agent.paused
+
+
+def test_a_correction_reaches_the_goal():
+    server, _, _ = server_with(("correction", ""))
+    server.agent.start("знайди погоду")
+    server.handle({"type": "user_message", "text": "в Києві"})
+    assert "в Києві" in server.agent.goal
+
+
+def test_a_stop_beats_a_slow_talker():
+    from canopy_core.agent.talker import Route
+
+    pending = []
+    out = io.StringIO()
+    server = Server(
+        Profile.STANDARD,
+        DoneHands(),
+        Writer(out),
+        spawn=pending.append,
+        settle=0,
+        talker=FixedTalker(Route("task")),
+    )
+    server.handle({"type": "user_message", "text": "відкрий Edge"})
+    server.handle({"type": "stop", "reason": "user_button"})
+    pending.pop(0)()
+    assert not server.agent.busy

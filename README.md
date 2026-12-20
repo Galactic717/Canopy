@@ -63,6 +63,8 @@ The agent talks to a local OpenAI-compatible server. Settings, all optional:
 | `CANOPY_LLM_URL` | `http://localhost:11434/v1` | Local model server (Ollama shown) |
 | `CANOPY_HANDS_MODEL` | `holo-3.1-9b` | Model name as the server knows it |
 | `CANOPY_HANDS_COORDS` | `pixel` | How the model reports points: `pixel`, `norm1` or `norm1000` |
+| `CANOPY_TALKER_MODEL` | `qwen3.5-9b` | General model that routes messages and answers questions |
+| `CANOPY_TALKER` | `on` | `off` routes messages by fixed rules only |
 | `CANOPY_DATA_DIR` | `%APPDATA%\Canopy` | Where the audit log is kept |
 
 Voice (optional): install the extra and download the speech models once

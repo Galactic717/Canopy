@@ -30,9 +30,13 @@ local audio transport), so no audio passes through the protocol.
    `user_message` event.
 2. Parakeet TDT 0.6B v3 (int8, through sherpa-onnx on the CPU) transcribes each
    speech segment, Ukrainian or English.
-3. The orchestrator runs two channels in parallel. **Talker**: a conversational
-   model that answers, asks for clarification and narrates steps. **Hands**: a
-   GUI model that plans and performs actions.
+3. The orchestrator runs two channels in parallel. **Talker**: a general model
+   that reads every message, spoken or typed, and decides in one call whether
+   it is a new task, a correction, a question, small talk, stop or resume; it
+   answers questions and small talk itself, while the hands keep working.
+   **Hands**: a GUI model that plans and performs actions. The talker never
+   rewrites the user's words into a goal and cannot confirm anything; when no
+   talker model answers, fixed rules route the message instead.
 4. Piper voices (through sherpa-onnx, not Piper's GPL-3.0 runtime) speak short
    replies: each step, confirmation requests and the result. When the user
    starts talking, speech stops and the agent pauses after the action in

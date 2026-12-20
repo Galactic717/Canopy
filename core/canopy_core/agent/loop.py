@@ -103,6 +103,15 @@ class Agent:
     def busy(self) -> bool:
         return self.goal is not None
 
+    def state(self):
+        """What the talker may know about the running task."""
+        from canopy_core.agent.talker import TaskState
+
+        with self._lock:
+            if not self.busy:
+                return TaskState(running=False)
+            return TaskState(running=True, goal=self.goal or "", steps=tuple(self.history[-6:]))
+
     # Events from the shell ---------------------------------------------------
 
     def start(self, goal: str) -> None:
@@ -233,7 +242,8 @@ class Agent:
                 )
                 return
             if self.queue and not self.paused:
-                # A step the model planned ahead: no new look needed.
+                # A step the model planned ahead: no new look or model call.
+                self.timing = {"request": time.monotonic()}
                 self._dispatch(self.queue.pop(0), "")
                 return
             self.queue = []

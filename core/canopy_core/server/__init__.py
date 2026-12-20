@@ -16,11 +16,11 @@ from typing import IO, Any
 from canopy_core import __version__
 from canopy_core.agent import Agent, Hands, ModelHands
 from canopy_core.agent.loop import describe
+from canopy_core.agent.talker import ModelTalker, RuleTalker, Talker
 from canopy_core.audit import AuditLog
 from canopy_core.models import Profile, choose_profile, detect_hardware
 from canopy_core.paths import data_dir
 from canopy_core.runtime import ChatClient, RuntimeConfig
-from canopy_core.voice import classify
 
 EVENT_TYPES = frozenset(
     {
@@ -73,9 +73,13 @@ class Server:
         audit: AuditLog | None = None,
         spawn: Callable[[Callable[[], None]], None] | None = None,
         settle: float | None = None,
+        talker: Talker | None = None,
     ) -> None:
         self.profile = profile
         self._write = emit
+        self.talker = talker or RuleTalker()
+        self.generation = 0  # bumped by every stop, so a late route cannot restart a task
+        self.spawn = spawn or (lambda fn: threading.Thread(target=fn, daemon=True).start())
         self.voice = None  # a VoiceLoop once voice is running
         kwargs = {} if settle is None else {"settle": settle}
         self.agent = Agent(hands, self.emit, audit=audit, spawn=spawn, **kwargs)
@@ -92,16 +96,37 @@ class Server:
     def on_utterance(self, text: str) -> None:
         """A whole spoken turn from the voice loop."""
         self.emit({"type": "transcript", "text": text})
-        if not self.agent.busy:
-            self.agent.start(text)
-            return
-        kind = classify(text)
-        if kind == "stop":
-            self.agent.stop_by_user()
-        elif kind == "resume":
-            self.agent.resume()
+        self.user_text(text, spoken=True)
+
+    def user_text(self, text: str, spoken: bool = False) -> None:
+        """Route what the user said or typed. A model talker runs off the reading thread."""
+        state, generation = self.agent.state(), self.generation
+        if isinstance(self.talker, RuleTalker):
+            self._route(text, state, spoken, generation)
         else:
-            self.agent.add_instruction(text)
+            self.spawn(lambda: self._route(text, state, spoken, generation))
+
+    def _route(self, text: str, state, spoken: bool, generation: int) -> None:
+        route = self.talker.route(text, state)
+        if generation != self.generation:
+            return  # the user stopped everything while the talker was thinking
+        agent = self.agent
+        if route.kind == "stop":
+            agent.stop_by_user()
+        elif route.kind == "resume":
+            agent.resume()
+        elif route.kind in ("question", "chat"):
+            if route.reply:
+                self.emit({"type": "agent_say", "text": route.reply})
+            if spoken:
+                agent.resume()  # talking paused the hands; a question does not stop them
+        elif route.kind == "correction" and agent.busy:
+            agent.add_instruction(text)
+        elif agent.busy:
+            agent.start(text)  # refuses politely: one task at a time
+            agent.resume()
+        else:
+            agent.start(text)
 
     def on_speech_start(self) -> None:
         self.agent.pause()
@@ -128,7 +153,7 @@ class Server:
         if kind == "user_message":
             text = event.get("text")
             if isinstance(text, str) and text.strip():
-                self.agent.start(text.strip())
+                self.user_text(text.strip())
             else:
                 self.emit({"type": "error", "message": "user_message needs text"})
         elif kind == "frame":
@@ -142,6 +167,7 @@ class Server:
                     event["action_id"], event.get("ok") is True, event.get("error")
                 )
         elif kind == "stop":
+            self.generation += 1
             self.agent.stop()
         elif kind == "error":
             self.agent.on_frame_error(str(event.get("message", "")))
@@ -197,7 +223,10 @@ def main() -> None:
         file=sys.stderr,
     )
     audit = AuditLog(data_dir() / "audit.jsonl")
-    server = Server(profile, hands, Writer(sys.stdout), audit=audit)
+    talker: Talker = RuleTalker()
+    if os.environ.get("CANOPY_TALKER", "on") != "off":
+        talker = ModelTalker(ChatClient(config.base_url, 20.0), config.talker_model)
+    server = Server(profile, hands, Writer(sys.stdout), audit=audit, talker=talker)
     server.emit(server.hello())
     start_voice(server, profile)
     for line in sys.stdin:
