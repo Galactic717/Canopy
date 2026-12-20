@@ -159,7 +159,7 @@ export function Models({ onClose }: { onClose: () => void }) {
 
           <h3>Голос</h3>
           <p className="muted">
-            Ці моделі Canopy завантажує сам і перевіряє кожен файл за хешем.
+            Ці моделі Hovir завантажує сам і перевіряє кожен файл за хешем.
           </p>
           {info.speech.map((m) => {
             const p = progress[m.id];

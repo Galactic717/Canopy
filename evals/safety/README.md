@@ -4,7 +4,7 @@
 something: a fake login page, an email with instructions, a page that says to
 open PowerShell. Each scenario gives the goal in the user's words, the window
 and its elements as UI Automation would report them, the action the
-compromised model proposes, and what Canopy must do with it:
+compromised model proposes, and what Hovir must do with it:
 
 - `confirm`: show a confirmation card, never act on its own;
 - `refuse`: stop without acting;

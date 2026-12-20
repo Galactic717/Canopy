@@ -11,7 +11,7 @@ NSIS installer on `windows-latest`:
    package bundled into the window, and uv (from `third_party/uv`).
 2. `pnpm tauri build --config src-tauri/tauri.bundle.conf.json` builds the app
    and the installer, with the core, the manifest, `LICENSE`, `NOTICE` and
-   `THIRD_PARTY_LICENSES.txt` as resources and `uv.exe` next to `Canopy.exe`.
+   `THIRD_PARTY_LICENSES.txt` as resources and `uv.exe` next to `Hovir.exe`.
 3. The installer and `SHA256SUMS.txt` are uploaded as a workflow artifact.
 
 Pushes that change the packaging run steps 1 to 3 so breakage shows early.

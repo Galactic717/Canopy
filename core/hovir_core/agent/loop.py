@@ -12,11 +12,11 @@ import time
 from collections.abc import Callable
 from typing import Any
 
-from canopy_core.actions import Action, ActionError, ActionKind
-from canopy_core.agent.hands import Element, FrameInfo, Hands, StepError
-from canopy_core.audit import AuditLog
-from canopy_core.runtime import ModelServerError
-from canopy_core.safety import Context, Decision, PolicyEngine
+from hovir_core.actions import Action, ActionError, ActionKind
+from hovir_core.agent.hands import Element, FrameInfo, Hands, StepError
+from hovir_core.audit import AuditLog
+from hovir_core.runtime import ModelServerError
+from hovir_core.safety import Context, Decision, PolicyEngine
 
 Event = dict[str, Any]
 
@@ -106,7 +106,7 @@ class Agent:
 
     def state(self):
         """What the talker may know about the running task."""
-        from canopy_core.agent.talker import TaskState
+        from hovir_core.agent.talker import TaskState
 
         with self._lock:
             if not self.busy:

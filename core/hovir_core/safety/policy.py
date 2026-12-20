@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from enum import IntEnum
 from typing import Protocol
 
-from canopy_core.actions import Action, ActionKind
+from hovir_core.actions import Action, ActionKind
 
 
 class RiskLevel(IntEnum):

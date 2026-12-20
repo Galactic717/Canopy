@@ -1,18 +1,18 @@
-"""python -m canopy_core.models download [--role stt --role tts] [--id ID]"""
+"""python -m hovir_core.models download [--role stt --role tts] [--id ID]"""
 
 from __future__ import annotations
 
 import argparse
 import sys
 
-from canopy_core.models import choose_profile, detect_hardware
-from canopy_core.models.download import DownloadError, download
-from canopy_core.models.router import ModelRouter, Role, load_manifest
-from canopy_core.paths import models_dir
+from hovir_core.models import choose_profile, detect_hardware
+from hovir_core.models.download import DownloadError, download
+from hovir_core.models.router import ModelRouter, Role, load_manifest
+from hovir_core.paths import models_dir
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="python -m canopy_core.models")
+    parser = argparse.ArgumentParser(prog="python -m hovir_core.models")
     sub = parser.add_subparsers(dest="cmd", required=True)
     dl = sub.add_parser("download", help="download speech models")
     dl.add_argument("--role", action="append", choices=["stt", "tts"])

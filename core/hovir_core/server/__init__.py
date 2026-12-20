@@ -14,17 +14,17 @@ import time
 from collections.abc import Callable, Iterable
 from typing import IO, Any
 
-from canopy_core import __version__, settings
-from canopy_core.agent import Agent, Hands, ModelHands
-from canopy_core.agent.loop import describe
-from canopy_core.agent.talker import ModelTalker, RuleTalker, Talker
-from canopy_core.audit import AuditLog
-from canopy_core.models import Profile, choose_profile, detect_hardware
-from canopy_core.models.manager import ModelManager
-from canopy_core.paths import data_dir
-from canopy_core.runtime import ChatClient, RuntimeConfig
-from canopy_core.safety import PolicyEngine
-from canopy_core.safety.judge import ModelJudge
+from hovir_core import __version__, settings
+from hovir_core.agent import Agent, Hands, ModelHands
+from hovir_core.agent.loop import describe
+from hovir_core.agent.talker import ModelTalker, RuleTalker, Talker
+from hovir_core.audit import AuditLog
+from hovir_core.models import Profile, choose_profile, detect_hardware
+from hovir_core.models.manager import ModelManager
+from hovir_core.paths import data_dir
+from hovir_core.runtime import ChatClient, RuntimeConfig
+from hovir_core.safety import PolicyEngine
+from hovir_core.safety.judge import ModelJudge
 
 EVENT_TYPES = frozenset(
     {
@@ -285,7 +285,7 @@ class Server:
 
 
 def spoken(event: Event) -> str | None:
-    """What Canopy says aloud for an outgoing event, if anything."""
+    """What Hovir says aloud for an outgoing event, if anything."""
     kind = event.get("type")
     if kind == "agent_say":
         return event.get("text")
@@ -295,7 +295,7 @@ def spoken(event: Event) -> str | None:
         )
     if kind == "action_request":
         try:
-            from canopy_core.actions import Action
+            from hovir_core.actions import Action
 
             return describe(Action.from_dict(event["action"]))
         except Exception:
@@ -314,7 +314,7 @@ def main() -> None:
     # ANSI code page, which cannot carry Ukrainian text.
     for stream in (sys.stdin, sys.stdout, sys.stderr):
         stream.reconfigure(encoding="utf-8", errors="replace")
-    from canopy_core.models.router import ModelRouter, load_manifest
+    from hovir_core.models.router import ModelRouter, load_manifest
 
     hardware = detect_hardware()
     profile = choose_profile(hardware)
@@ -332,20 +332,20 @@ def main() -> None:
         platform=sys.platform,
     )
     print(
-        f"canopy-core {__version__}: profile {profile}, hands {config.hands_model} "
+        f"hovir-core {__version__}: profile {profile}, hands {config.hands_model} "
         f"at {config.base_url}",
         file=sys.stderr,
     )
     audit = AuditLog(data_dir() / "audit.jsonl")
     talker: Talker = RuleTalker()
-    if os.environ.get("CANOPY_TALKER", "on") != "off":
+    if os.environ.get("HOVIR_TALKER", "on") != "off":
         talker = ModelTalker(ChatClient(config.base_url, 20.0), config.talker_model)
     judge = None
-    if os.environ.get("CANOPY_JUDGE", "on") != "off":
+    if os.environ.get("HOVIR_JUDGE", "on") != "off":
         judge = ModelJudge(ChatClient(config.base_url, 15.0), config.judge_model)
-    allowed = tuple(os.environ.get("CANOPY_ALLOWED_APPS", "").split(","))
+    allowed = tuple(os.environ.get("HOVIR_ALLOWED_APPS", "").split(","))
     policy = PolicyEngine(judge=judge, allowed_apps=allowed)
-    from canopy_core.paths import models_dir
+    from hovir_core.paths import models_dir
 
     writer = Writer(sys.stdout)
     server = Server(
@@ -384,13 +384,13 @@ def main() -> None:
 
 def start_voice(server: Server, profile: Profile, quiet_if_missing: bool = False) -> None:
     """Start the voice loop if it is wanted and its models are on disk."""
-    mode = os.environ.get("CANOPY_VOICE", "ptt")
+    mode = os.environ.get("HOVIR_VOICE", "ptt")
     if mode == "off":
         server.emit({"type": "voice", "state": "off", "message": "Голос вимкнено."})
         return
-    from canopy_core.models.download import is_complete, model_dir
-    from canopy_core.models.router import ModelRouter, Role, load_manifest
-    from canopy_core.paths import models_dir
+    from hovir_core.models.download import is_complete, model_dir
+    from hovir_core.models.router import ModelRouter, Role, load_manifest
+    from hovir_core.paths import models_dir
 
     router = ModelRouter(load_manifest(), profile)
     stt, uk, en = router.pick(Role.STT), router.pick(Role.TTS, "uk"), router.pick(Role.TTS, "en")
@@ -408,7 +408,7 @@ def start_voice(server: Server, profile: Profile, quiet_if_missing: bool = False
         )
         return
     try:
-        from canopy_core.voice.pipeline import VoiceLoop
+        from hovir_core.voice.pipeline import VoiceLoop
     except ImportError:
         server.emit(
             {

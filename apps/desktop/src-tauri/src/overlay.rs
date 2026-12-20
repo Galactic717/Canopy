@@ -1,5 +1,5 @@
 //! A click-through frame around the main display while the agent acts, so the
-//! user always sees when Canopy has the mouse and keyboard.
+//! user always sees when Hovir has the mouse and keyboard.
 //!
 //! On Windows the frame is excluded from screen capture, so the model never
 //! sees it in its screenshots.
@@ -10,7 +10,7 @@ pub const LABEL: &str = "overlay";
 
 fn create(app: &AppHandle) -> tauri::Result<tauri::WebviewWindow> {
     let window = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("overlay.html".into()))
-        .title("Canopy")
+        .title("Hovir")
         .decorations(false)
         .transparent(true)
         .always_on_top(true)

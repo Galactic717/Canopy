@@ -1,12 +1,12 @@
 import json
 from pathlib import Path
 
-from canopy_core.models import Hardware, Profile
-from canopy_core.models.download import DownloadError
-from canopy_core.models.manager import ModelManager
-from canopy_core.models.router import load_manifest
-from canopy_core.runtime import RuntimeConfig
-from canopy_core.server import Server, Writer
+from hovir_core.models import Hardware, Profile
+from hovir_core.models.download import DownloadError
+from hovir_core.models.manager import ModelManager
+from hovir_core.models.router import load_manifest
+from hovir_core.runtime import RuntimeConfig
+from hovir_core.server import Server, Writer
 
 
 def make(tmp_path, fetch=None, served=None, events=None, on_ready=None):
@@ -105,8 +105,8 @@ class Part:
 
 
 def test_settings_update_reaches_the_running_models(tmp_path, monkeypatch):
-    monkeypatch.setenv("CANOPY_DATA_DIR", str(tmp_path))
-    for var in ("CANOPY_HANDS_MODEL", "CANOPY_TALKER_MODEL", "CANOPY_LLM_URL"):
+    monkeypatch.setenv("HOVIR_DATA_DIR", str(tmp_path))
+    for var in ("HOVIR_HANDS_MODEL", "HOVIR_TALKER_MODEL", "HOVIR_LLM_URL"):
         monkeypatch.delenv(var, raising=False)
     out = []
     hands, talker = Part(), Part()
@@ -132,7 +132,7 @@ def test_settings_update_reaches_the_running_models(tmp_path, monkeypatch):
 
 
 def test_a_refused_setting_changes_nothing(tmp_path, monkeypatch):
-    monkeypatch.setenv("CANOPY_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("HOVIR_DATA_DIR", str(tmp_path))
     out, hands = [], Part()
     server = Server(Profile.STANDARD, None, out.append, parts={"hands": hands})
     server.handle({"type": "settings_update", "settings": {"base_url": "https://cloud.test/v1"}})
@@ -152,10 +152,10 @@ def test_models_request_goes_through_the_writer(tmp_path):
 
 
 def test_choosing_another_hands_model_brings_its_point_format(tmp_path, monkeypatch):
-    from canopy_core.models.router import ModelRouter
+    from hovir_core.models.router import ModelRouter
 
-    monkeypatch.setenv("CANOPY_DATA_DIR", str(tmp_path))
-    for var in ("CANOPY_HANDS_MODEL", "CANOPY_HANDS_COORDS"):
+    monkeypatch.setenv("HOVIR_DATA_DIR", str(tmp_path))
+    for var in ("HOVIR_HANDS_MODEL", "HOVIR_HANDS_COORDS"):
         monkeypatch.delenv(var, raising=False)
     router = ModelRouter(load_manifest(), Profile.MAX)
     hands = Part()

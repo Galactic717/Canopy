@@ -1,4 +1,4 @@
-# Canopy
+# Hovir
 
 An open-source, local-first computer-use agent you talk to by voice or text.
 It sees the screen, clicks and types for you, and asks before anything that
@@ -34,7 +34,7 @@ Details: [architecture](docs/architecture.md),
 apps/desktop/        Tauri 2 shell and React UI
   src/               UI
   src-tauri/         Rust: capture, input, a11y, executor, overlay, hotkeys
-core/                Python core (canopy_core)
+core/                Python core (hovir_core)
 protocol/schema/     action and event schemas
 models/              model manifest (weights are downloaded, never committed)
 docs/                ADRs, architecture, threat model, roadmap
@@ -63,16 +63,16 @@ the data folder. Environment variables, all optional, win over saved settings:
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `CANOPY_LLM_URL` | `http://localhost:11434/v1` | Local model server (Ollama shown) |
-| `CANOPY_HANDS_MODEL` | the profile's pick, e.g. `hf.co/prithivMLmods/Holo-3.1-9B-GGUF` | Model name as the server knows it (`ollama pull` that name) |
-| `CANOPY_HANDS_COORDS` | the model's format from the manifest, `norm1000` for Holo | How the model reports points: `pixel`, `norm1` or `norm1000` |
-| `CANOPY_TALKER_MODEL` | the profile's pick, e.g. `qwen3.5:9b` | General model that routes messages and answers questions |
-| `CANOPY_TALKER` | `on` | `off` routes messages by fixed rules only |
-| `CANOPY_JUDGE_MODEL` | the profile's pick, e.g. `qwen3.5:2b` | Small model that may raise an action's risk level |
-| `CANOPY_JUDGE` | `on` | `off` leaves risk to the fixed rules |
-| `CANOPY_ALLOWED_APPS` | empty | Comma-separated window names the agent may act in, e.g. `edge,explorer` |
-| `CANOPY_DATA_DIR` | `%APPDATA%\Canopy` | Settings, speech models and the audit log |
-| `CANOPY_ALLOW_REMOTE_LLM` | unset | `1` allows a model server on another computer; screenshots go to it |
+| `HOVIR_LLM_URL` | `http://localhost:11434/v1` | Local model server (Ollama shown) |
+| `HOVIR_HANDS_MODEL` | the profile's pick, e.g. `hf.co/prithivMLmods/Holo-3.1-9B-GGUF` | Model name as the server knows it (`ollama pull` that name) |
+| `HOVIR_HANDS_COORDS` | the model's format from the manifest, `norm1000` for Holo | How the model reports points: `pixel`, `norm1` or `norm1000` |
+| `HOVIR_TALKER_MODEL` | the profile's pick, e.g. `qwen3.5:9b` | General model that routes messages and answers questions |
+| `HOVIR_TALKER` | `on` | `off` routes messages by fixed rules only |
+| `HOVIR_JUDGE_MODEL` | the profile's pick, e.g. `qwen3.5:2b` | Small model that may raise an action's risk level |
+| `HOVIR_JUDGE` | `on` | `off` leaves risk to the fixed rules |
+| `HOVIR_ALLOWED_APPS` | empty | Comma-separated window names the agent may act in, e.g. `edge,explorer` |
+| `HOVIR_DATA_DIR` | `%APPDATA%\Hovir` | Settings, speech models and the audit log |
+| `HOVIR_ALLOW_REMOTE_LLM` | unset | `1` allows a model server on another computer; screenshots go to it |
 
 Voice (optional): install the extra and download the speech models once
 (about 0.8 GB) in the **Моделі** window or from the command line, then hold
@@ -80,15 +80,15 @@ Ctrl+Alt+Space and speak.
 
 ```sh
 cd core && uv sync --extra voice
-uv run python -m canopy_core.models download
+uv run python -m hovir_core.models download
 ```
 
-`CANOPY_VOICE` picks the mode: `ptt` (default, push to talk), `always` or `off`.
+`HOVIR_VOICE` picks the mode: `ptt` (default, push to talk), `always` or `off`.
 In `always` mode speech can stop, pause or ask at any time, but a new task or a
 change to the running one needs Ctrl+Alt+Space held, because the microphone
 also hears speakers.
 Speech models are pinned to a Hub commit in `models/manifest.json`, and every
-file is checked against the hash the Hub lists. `CANOPY_DEV=1` allows entries
+file is checked against the hash the Hub lists. `HOVIR_DEV=1` allows entries
 without a pinned revision while you try a new model.
 
 While the agent runs, pressing Esc twice stops it. On Windows the agent

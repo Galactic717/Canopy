@@ -4,7 +4,7 @@
     "targets": [
       "nsis"
     ],
-    "publisher": "Canopy contributors",
+    "publisher": "Hovir contributors",
     "license": "Apache-2.0",
     "licenseFile": "../../../LICENSE",
     "externalBin": [

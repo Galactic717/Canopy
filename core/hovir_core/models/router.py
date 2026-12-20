@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
-from canopy_core.models.profiles import Profile
+from hovir_core.models.profiles import Profile
 
 DEFAULT_MANIFEST = Path(__file__).resolve().parents[3] / "models" / "manifest.json"
 

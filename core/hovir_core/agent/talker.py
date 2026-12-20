@@ -15,13 +15,13 @@ import json
 from dataclasses import dataclass, field
 from typing import Protocol
 
-from canopy_core.agent.hands import StepError, first_json_object
-from canopy_core.runtime import ChatClient, ModelServerError
-from canopy_core.voice.collector import classify
+from hovir_core.agent.hands import StepError, first_json_object
+from hovir_core.runtime import ChatClient, ModelServerError
+from hovir_core.voice.collector import classify
 
 KINDS = ("task", "correction", "question", "chat", "stop", "resume")
 
-SYSTEM_PROMPT = """You are the voice of Canopy, an assistant that operates the user's
+SYSTEM_PROMPT = """You are the voice of Hovir, an assistant that operates the user's
 computer. Another model does the clicking; you talk.
 
 Decide what the user's latest message is and reply with one JSON object:

@@ -1,4 +1,4 @@
-from canopy_core.voice import TurnCollector, classify
+from hovir_core.voice import TurnCollector, classify
 
 
 class FakeClock:

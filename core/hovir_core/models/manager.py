@@ -3,9 +3,9 @@
 Two kinds of model:
 
 * Chat models (hands, talker, judge) run in a local model server such as
-  Ollama. Canopy only checks that the server offers the chosen name; getting
+  Ollama. Hovir only checks that the server offers the chosen name; getting
   the model is the server's job (for Ollama, `ollama pull <name>`).
-* Speech models (stt, tts) are files that Canopy downloads itself and checks
+* Speech models (stt, tts) are files that Hovir downloads itself and checks
   against the hashes the Hub lists.
 """
 
@@ -17,10 +17,10 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from canopy_core.models.download import DownloadError, download, is_complete
-from canopy_core.models.profiles import Hardware, Profile
-from canopy_core.models.router import ModelEntry, ModelRouter, Role
-from canopy_core.runtime import RuntimeConfig, is_served, served_models
+from hovir_core.models.download import DownloadError, download, is_complete
+from hovir_core.models.profiles import Hardware, Profile
+from hovir_core.models.router import ModelEntry, ModelRouter, Role
+from hovir_core.runtime import RuntimeConfig, is_served, served_models
 
 CHAT_ROLES = (Role.HANDS, Role.TALKER, Role.JUDGE)
 SPEECH_ROLES = (Role.STT, Role.TTS)
@@ -124,7 +124,7 @@ class ModelManager:
                     "state": "error",
                     "done": 0,
                     "total": 0,
-                    "message": "Canopy завантажує сам лише голосові моделі зі свого списку.",
+                    "message": "Hovir завантажує сам лише голосові моделі зі свого списку.",
                 }
             )
             return

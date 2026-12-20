@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/galactic717/canopy/protocol/schema/event.schema.json",
+  "$id": "https://github.com/galactic717/hovir/protocol/schema/event.schema.json",
   "title": "Event",
   "description": "One line of JSON on the core's stdin or stdout. The desktop shell starts the core as a child process, so no local port is open that another program could drive.",
   "type": "object",
@@ -374,7 +374,7 @@
     },
     {
       "title": "models",
-      "description": "Core → client: what the model window shows. Chat models (hands, talker, judge) run in the local model server; speech models are files Canopy downloads itself.",
+      "description": "Core → client: what the model window shows. Chat models (hands, talker, judge) run in the local model server; speech models are files Hovir downloads itself.",
       "properties": {
         "type": {
           "const": "models"
@@ -562,7 +562,7 @@
     },
     {
       "title": "settings_update",
-      "description": "Client → core: change saved settings. Keys: base_url (this computer only unless CANOPY_ALLOW_REMOTE_LLM=1), hands_model, talker_model, judge_model, coords. Environment variables still win.",
+      "description": "Client → core: change saved settings. Keys: base_url (this computer only unless HOVIR_ALLOW_REMOTE_LLM=1), hands_model, talker_model, judge_model, coords. Environment variables still win.",
       "properties": {
         "type": {
           "const": "settings_update"

@@ -1,14 +1,14 @@
 import json
 
-from canopy_core.models import Profile
-from canopy_core.models.router import ModelRouter, Role, load_manifest
-from canopy_core.runtime import ChatClient, RuntimeConfig, strip_thinking
+from hovir_core.models import Profile
+from hovir_core.models.router import ModelRouter, Role, load_manifest
+from hovir_core.runtime import ChatClient, RuntimeConfig, strip_thinking
 
 
 def test_each_profile_defaults_to_names_the_server_knows(monkeypatch):
-    for var in ("CANOPY_HANDS_MODEL", "CANOPY_TALKER_MODEL", "CANOPY_JUDGE_MODEL"):
+    for var in ("HOVIR_HANDS_MODEL", "HOVIR_TALKER_MODEL", "HOVIR_JUDGE_MODEL"):
         monkeypatch.delenv(var, raising=False)
-    monkeypatch.delenv("CANOPY_HANDS_COORDS", raising=False)
+    monkeypatch.delenv("HOVIR_HANDS_COORDS", raising=False)
     for profile in Profile:
         router = ModelRouter(load_manifest(), profile)
         config = RuntimeConfig.from_env({}, router.defaults(), router.coords_for)
@@ -25,13 +25,13 @@ def test_max_profile_uses_holo4():
 
 def test_point_format_follows_the_model_unless_set(monkeypatch):
     router = ModelRouter(load_manifest(), Profile.STANDARD)
-    monkeypatch.delenv("CANOPY_HANDS_COORDS", raising=False)
-    monkeypatch.delenv("CANOPY_HANDS_MODEL", raising=False)
+    monkeypatch.delenv("HOVIR_HANDS_COORDS", raising=False)
+    monkeypatch.delenv("HOVIR_HANDS_MODEL", raising=False)
     unknown = RuntimeConfig.from_env({"hands_model": "my-own-model"}, {}, router.coords_for)
     assert unknown.coords == "norm1000"  # the built-in default
     saved = RuntimeConfig.from_env({"coords": "pixel"}, router.defaults(), router.coords_for)
     assert saved.coords == "pixel"
-    monkeypatch.setenv("CANOPY_HANDS_COORDS", "norm1")
+    monkeypatch.setenv("HOVIR_HANDS_COORDS", "norm1")
     assert RuntimeConfig.from_env({"coords": "pixel"}, {}, router.coords_for).coords == "norm1"
 
 

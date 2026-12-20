@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/galactic717/canopy/protocol/schema/action.schema.json",
+  "$id": "https://github.com/galactic717/hovir/protocol/schema/action.schema.json",
   "title": "Action",
   "description": "One step the agent asks the client executor to perform. Coordinates are logical pixels of the main display.",
   "type": "object",

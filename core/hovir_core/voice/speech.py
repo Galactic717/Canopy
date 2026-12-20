@@ -1,7 +1,7 @@
 """Speech-to-text and text-to-speech on the CPU with sherpa-onnx (Apache-2.0).
 
 Parakeet TDT 0.6B v3 transcribes Ukrainian and English. Piper voices speak.
-Piper's own Python package is GPL-3.0, so Canopy runs Piper voice files
+Piper's own Python package is GPL-3.0, so Hovir runs Piper voice files
 through sherpa-onnx instead, which keeps the project Apache-2.0.
 """
 

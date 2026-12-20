@@ -12,7 +12,7 @@ import re
 import urllib.parse
 from pathlib import Path
 
-from canopy_core.paths import data_dir
+from hovir_core.paths import data_dir
 
 KEYS = ("base_url", "hands_model", "talker_model", "judge_model", "coords")
 MODEL_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,127}$")
@@ -30,16 +30,16 @@ def settings_path() -> Path:
 def check_url(url: str) -> str:
     """A model server address. Screenshots go there, so only this computer by default.
 
-    CANOPY_ALLOW_REMOTE_LLM=1 allows another address, for a model server on
+    HOVIR_ALLOW_REMOTE_LLM=1 allows another address, for a model server on
     your own network.
     """
     parts = urllib.parse.urlsplit(url)
     if parts.scheme not in ("http", "https") or not parts.hostname:
         raise SettingsError("адреса сервера моделей має починатися з http:// або https://")
-    if parts.hostname not in LOOPBACK and os.environ.get("CANOPY_ALLOW_REMOTE_LLM") != "1":
+    if parts.hostname not in LOOPBACK and os.environ.get("HOVIR_ALLOW_REMOTE_LLM") != "1":
         raise SettingsError(
             "сервер моделей має бути на цьому комп'ютері (localhost); "
-            "інша адреса дозволена лише з CANOPY_ALLOW_REMOTE_LLM=1"
+            "інша адреса дозволена лише з HOVIR_ALLOW_REMOTE_LLM=1"
         )
     return url.rstrip("/")
 

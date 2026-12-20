@@ -1,6 +1,6 @@
 """Risk levels and the policy engine. See docs/threat-model.md."""
 
-from canopy_core.safety.policy import (
+from hovir_core.safety.policy import (
     Context,
     Decision,
     Judge,

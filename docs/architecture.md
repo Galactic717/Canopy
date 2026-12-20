@@ -1,6 +1,6 @@
 # Architecture
 
-Canopy has three parts: a **client** (Tauri, Rust + React), an **agent core**
+Hovir has three parts: a **client** (Tauri, Rust + React), an **agent core**
 (Python) and **local models**. Every action passes the core's policy engine and
 judge, and then the client's executor checks it again before it touches the
 mouse or keyboard.
@@ -43,7 +43,7 @@ local audio transport), so no audio passes through the protocol.
    flight. "Стоп" ends the task, "продовжуй" resumes it, and anything else is
    added to the goal as a correction.
 5. Push to talk (Ctrl+Alt+Space or the Говорити button) is the default. The
-   always-on mode mutes the microphone while Canopy speaks, because there is no
+   always-on mode mutes the microphone while Hovir speaks, because there is no
    echo cancellation yet. A spoken "так" cannot confirm a sensitive action;
    confirmation stays a click in the window.
 6. MVP latency targets on the standard profile: first voice reaction under
@@ -100,17 +100,17 @@ compression: about 20 ms for a 2560x1440 screen instead of about 120 ms.
 The UI asks the core with `models_request` and gets one `models` event: the
 profile and hardware, whether the model server answers and which names it
 lists (`GET /v1/models`), and for each role the chosen and the recommended
-model. Chat models are the server's to get (`ollama pull`); Canopy only
+model. Chat models are the server's to get (`ollama pull`); Hovir only
 checks that the chosen name is served.
 
-Speech models are files Canopy downloads itself on `model_download`, with
+Speech models are files Hovir downloads itself on `model_download`, with
 `model_progress` events, and only entries of the manifest. A finished
 download starts the voice loop if it was waiting for that model.
 
 `settings_update` saves the server address and model names in
 `settings.json` in the data folder and points the running hands, talker and
 judge at them at once. The address must be on this computer unless
-`CANOPY_ALLOW_REMOTE_LLM=1`, because screenshots go to it. Environment
+`HOVIR_ALLOW_REMOTE_LLM=1`, because screenshots go to it. Environment
 variables win over saved settings.
 
 ### Installed builds

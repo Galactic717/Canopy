@@ -160,9 +160,9 @@ def js_packages() -> list[tuple[str, str, str, Path]]:
 
 def stage_licenses(dest: Path, triple: str) -> int:
     sections = [
-        "Third-party software in Canopy\n"
+        "Third-party software in Hovir\n"
         "==============================\n\n"
-        "Canopy itself is Apache-2.0 (see LICENSE and NOTICE). The app links or\n"
+        "Hovir itself is Apache-2.0 (see LICENSE and NOTICE). The app links or\n"
         "ships the software below; each keeps its own license, reproduced here.\n"
         "Python packages are not shipped: the app installs them from PyPI on\n"
         "first start, exactly as core/uv.lock lists them. Models are not shipped\n"
@@ -171,10 +171,10 @@ def stage_licenses(dest: Path, triple: str) -> int:
     ]
     groups = [
         (
-            "uv (ships next to Canopy.exe)",
+            "uv (ships next to Hovir.exe)",
             [("uv", "", "MIT OR Apache-2.0", ROOT / "third_party" / "uv")],
         ),  # noqa: E501
-        ("Rust crates compiled into Canopy.exe", rust_packages(triple)),
+        ("Rust crates compiled into Hovir.exe", rust_packages(triple)),
         ("JavaScript packages bundled into the window", js_packages()),
     ]
     count = 0
@@ -199,7 +199,7 @@ def stage_manifest(dest: Path, pin: bool) -> None:
         if not entry.get("files") or entry.get("revision"):
             continue
         if not pin:
-            print(f"warning: {entry['id']} is not pinned; downloads need CANOPY_DEV=1")
+            print(f"warning: {entry['id']} is not pinned; downloads need HOVIR_DEV=1")
             continue
         repo = entry["source"].removeprefix("hf:")
         entry["revision"] = hub_commit(urllib.parse.quote(repo, safe="/"))

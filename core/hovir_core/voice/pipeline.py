@@ -3,8 +3,8 @@ and agent text → Piper → speakers. Runs in its own thread with its own event
 
 Two modes:
 - "ptt" (default): the microphone counts only while the push-to-talk key is held.
-- "always": the microphone is always on, but muted while Canopy itself speaks,
-  because there is no echo cancellation yet and Canopy would hear itself.
+- "always": the microphone is always on, but muted while Hovir itself speaks,
+  because there is no echo cancellation yet and Hovir would hear itself.
 """
 
 from __future__ import annotations
@@ -41,8 +41,8 @@ from pipecat.transports.local.audio import LocalAudioTransport, LocalAudioTransp
 from pipecat.turns.user_turn_processor import UserTurnProcessor
 from pipecat.utils.time import time_now_iso8601
 
-from canopy_core.voice.collector import TurnCollector
-from canopy_core.voice.speech import Speaker, Transcriber, Voice
+from hovir_core.voice.collector import TurnCollector
+from hovir_core.voice.speech import Speaker, Transcriber, Voice
 
 
 class SherpaSTTService(SegmentedSTTService):
@@ -93,7 +93,7 @@ class SherpaTTSService(TTSService):
 
 
 class MicGate(FrameProcessor):
-    """Drops microphone audio unless Canopy should be listening."""
+    """Drops microphone audio unless Hovir should be listening."""
 
     def __init__(self, mode: str) -> None:
         super().__init__()
@@ -159,7 +159,7 @@ class VoiceLoop:
         self.error: str | None = None
 
     def start(self, timeout: float = 120) -> bool:
-        threading.Thread(target=self._run, name="canopy-voice", daemon=True).start()
+        threading.Thread(target=self._run, name="hovir-voice", daemon=True).start()
         self._ready.wait(timeout)
         return self._task is not None and self.error is None
 

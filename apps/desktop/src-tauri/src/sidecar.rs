@@ -4,7 +4,7 @@
 //! No socket is opened, so no other local program can send the core events.
 //!
 //! Three ways to start the core, first match wins:
-//! 1. `CANOPY_CORE_PYTHON`: a Python that already has canopy_core installed.
+//! 1. `HOVIR_CORE_PYTHON`: a Python that already has hovir_core installed.
 //! 2. An installed build: the installer ships the core's source and lockfile
 //!    as resources and uv next to the app. The first start makes a Python
 //!    environment in the data folder from the lockfile; later starts reuse it.
@@ -17,16 +17,16 @@ use std::sync::Mutex;
 
 use crate::protocol::Event;
 
-pub const CORE_MODULE: &str = "canopy_core.server";
+pub const CORE_MODULE: &str = "hovir_core.server";
 
 pub struct Sidecar {
     child: Mutex<Child>,
     stdin: Mutex<ChildStdin>,
 }
 
-/// Where Canopy keeps its data; the same rules as core/canopy_core/paths.py.
+/// Where Hovir keeps its data; the same rules as core/hovir_core/paths.py.
 pub fn data_dir() -> PathBuf {
-    if let Some(dir) = std::env::var_os("CANOPY_DATA_DIR") {
+    if let Some(dir) = std::env::var_os("HOVIR_DATA_DIR") {
         return PathBuf::from(dir);
     }
     let home = || {
@@ -36,16 +36,16 @@ pub fn data_dir() -> PathBuf {
     };
     if cfg!(windows) {
         if let Some(appdata) = std::env::var_os("APPDATA") {
-            return PathBuf::from(appdata).join("Canopy");
+            return PathBuf::from(appdata).join("Hovir");
         }
     }
     if cfg!(target_os = "macos") {
-        return home().join("Library/Application Support/Canopy");
+        return home().join("Library/Application Support/Hovir");
     }
     std::env::var_os("XDG_DATA_HOME")
         .map(PathBuf::from)
         .unwrap_or_else(|| home().join(".local/share"))
-        .join("canopy")
+        .join("hovir")
 }
 
 /// The packaged core, if this is an installed build.
@@ -63,7 +63,7 @@ fn bundled_core(resources: Option<&Path>) -> Option<(PathBuf, PathBuf)> {
 
 /// The command that starts the core.
 fn core_command(resources: Option<&Path>) -> Command {
-    if let Ok(python) = std::env::var("CANOPY_CORE_PYTHON") {
+    if let Ok(python) = std::env::var("HOVIR_CORE_PYTHON") {
         let mut cmd = Command::new(python);
         cmd.args(["-m", CORE_MODULE]);
         return cmd;
@@ -85,7 +85,7 @@ fn core_command(resources: Option<&Path>) -> Command {
             .env("PYTHONPYCACHEPREFIX", data.join("pycache"));
         return cmd;
     }
-    let core_dir = std::env::var("CANOPY_CORE_DIR")
+    let core_dir = std::env::var("HOVIR_CORE_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(|_| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../core"));
     let mut cmd = Command::new("uv");
@@ -191,7 +191,7 @@ mod tests {
 
     #[test]
     fn a_source_checkout_is_not_a_bundle() {
-        let dir = std::env::temp_dir().join("canopy-no-bundle");
+        let dir = std::env::temp_dir().join("hovir-no-bundle");
         assert!(bundled_core(Some(&dir)).is_none());
         assert!(bundled_core(None).is_none());
     }
@@ -199,15 +199,15 @@ mod tests {
     #[test]
     fn data_dir_follows_the_override() {
         // Only checks the override; the platform defaults mirror paths.py.
-        if std::env::var_os("CANOPY_DATA_DIR").is_none() {
-            assert!(data_dir().ends_with("Canopy") || data_dir().ends_with("canopy"));
+        if std::env::var_os("HOVIR_DATA_DIR").is_none() {
+            assert!(data_dir().ends_with("Hovir") || data_dir().ends_with("hovir"));
         }
     }
 
     /// Starts the real core with uv and checks the first lines. Skipped where uv is missing.
     #[test]
     fn talks_to_the_real_core() {
-        if std::env::var_os("CANOPY_CORE_PYTHON").is_none()
+        if std::env::var_os("HOVIR_CORE_PYTHON").is_none()
             && Command::new("uv").arg("--version").output().is_err()
         {
             eprintln!("uv not found; skipping");

@@ -302,23 +302,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "canopy-desktop"
-version = "0.0.1"
-dependencies = [
- "base64 0.23.1",
- "enigo",
- "fast_image_resize",
- "image",
- "serde",
- "serde_json",
- "tauri",
- "tauri-build",
- "tauri-plugin-global-shortcut",
- "uiautomation",
- "xcap",
-]
-
-[[package]]
 name = "cargo-platform"
 version = "0.3.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1494,6 +1477,23 @@ name = "hex"
 version = "0.4.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
+
+[[package]]
+name = "hovir-desktop"
+version = "0.0.1"
+dependencies = [
+ "base64 0.23.1",
+ "enigo",
+ "fast_image_resize",
+ "image",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-global-shortcut",
+ "uiautomation",
+ "xcap",
+]
 
 [[package]]
 name = "html5ever"

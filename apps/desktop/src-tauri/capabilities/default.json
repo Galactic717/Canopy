@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The main window may call Canopy's own commands and listen to its events. No file system, shell or HTTP plugins.",
+  "description": "The main window may call Hovir's own commands and listen to its events. No file system, shell or HTTP plugins.",
   "windows": ["main"],
   "permissions": ["core:default"]
 }

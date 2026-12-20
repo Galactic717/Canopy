@@ -172,7 +172,7 @@ fn request_permissions() {
 #[tauri::command]
 fn user_message(app: AppHandle, state: State<AppState>, text: String) -> Result<(), String> {
     if !permissions::check().ready() {
-        return Err("Canopy потрібні дозволи «Запис екрана» та «Універсальний доступ».".into());
+        return Err("Hovir потрібні дозволи «Запис екрана» та «Універсальний доступ».".into());
     }
     state.stop.store(false, Ordering::SeqCst);
     begin_session(&app);
@@ -313,7 +313,7 @@ pub fn run() {
             settings_update
         ])
         .build(tauri::generate_context!())
-        .expect("error while building Canopy");
+        .expect("error while building Hovir");
 
     app.run(|handle, event| {
         if let RunEvent::Exit = event {

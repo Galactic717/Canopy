@@ -45,18 +45,18 @@ class RuntimeConfig:
         def pick(key: str, env: str) -> str:
             return os.environ.get(env, saved.get(key, defaults.get(key, getattr(cls, key))))
 
-        hands_model = pick("hands_model", "CANOPY_HANDS_MODEL")
-        coords = os.environ.get("CANOPY_HANDS_COORDS") or saved.get("coords")
+        hands_model = pick("hands_model", "HOVIR_HANDS_MODEL")
+        coords = os.environ.get("HOVIR_HANDS_COORDS") or saved.get("coords")
         if not coords and coords_for is not None:
             coords = coords_for(hands_model)
         coords = coords or defaults.get("coords") or cls.coords
         if coords not in ("pixel", "norm1", "norm1000"):
             coords = cls.coords
         return cls(
-            base_url=pick("base_url", "CANOPY_LLM_URL"),
+            base_url=pick("base_url", "HOVIR_LLM_URL"),
             hands_model=hands_model,
-            talker_model=pick("talker_model", "CANOPY_TALKER_MODEL"),
-            judge_model=pick("judge_model", "CANOPY_JUDGE_MODEL"),
+            talker_model=pick("talker_model", "HOVIR_TALKER_MODEL"),
+            judge_model=pick("judge_model", "HOVIR_JUDGE_MODEL"),
             coords=coords,
         )
 

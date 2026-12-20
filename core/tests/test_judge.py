@@ -1,7 +1,7 @@
-from canopy_core.actions import Action
-from canopy_core.runtime import ModelServerError
-from canopy_core.safety import Context, PolicyEngine, RiskLevel
-from canopy_core.safety.judge import ModelJudge, parse_rating
+from hovir_core.actions import Action
+from hovir_core.runtime import ModelServerError
+from hovir_core.safety import Context, PolicyEngine, RiskLevel
+from hovir_core.safety.judge import ModelJudge, parse_rating
 
 
 class Client:

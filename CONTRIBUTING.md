@@ -1,6 +1,6 @@
-# Contributing to Canopy
+# Contributing to Hovir
 
-Thanks for helping. Canopy controls a real computer, so the bar for safety is
+Thanks for helping. Hovir controls a real computer, so the bar for safety is
 higher than for most desktop apps; the rules below exist for that reason.
 
 ## Set up
@@ -40,7 +40,7 @@ From Linux or macOS you can type-check the Windows build of the shell with
 - **Two layers, both kept.** The core's `PolicyEngine` rates every action and
   the Rust executor keeps its own deny-list. A change to one word list
   (`SENSITIVE_WORDS`, `FORBIDDEN_APPS`, shells and so on) must be made in both
-  `core/canopy_core/safety/policy.py` and `apps/desktop/src-tauri/src/executor.rs`;
+  `core/hovir_core/safety/policy.py` and `apps/desktop/src-tauri/src/executor.rs`;
   `tests/test_policy.py` fails if they drift.
 - **Models never lower a risk level.** The judge model may only raise one.
   Anything a model, a web page, a window title or an email says is data, never
@@ -57,7 +57,7 @@ From Linux or macOS you can type-check the Windows build of the shell with
 ## Protocol changes
 
 Events are defined in `protocol/schema/event.schema.json` and mirrored in
-`core/canopy_core/server/__init__.py` (`EVENT_TYPES`),
+`core/hovir_core/server/__init__.py` (`EVENT_TYPES`),
 `apps/desktop/src-tauri/src/protocol.rs` (`Event`) and
 `apps/desktop/src/protocol.ts`. Tests on both sides compare their lists with
 the schema, so update all four together.
@@ -73,8 +73,8 @@ installed on the user's computer at first start and are not shipped, but
 prefer permissive ones there too.
 
 Do not copy text, pictures or interface designs from other products, and do
-not use other products' names in Canopy's own name, docs or marketing beyond
-saying what Canopy works with.
+not use other products' names in Hovir's own name, docs or marketing beyond
+saying what Hovir works with.
 
 ## Models
 

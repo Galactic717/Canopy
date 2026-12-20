@@ -5,8 +5,8 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 
-from canopy_core.models.download import DownloadError, RemoteFile, download, is_complete, wanted
-from canopy_core.models.router import ModelEntry, Role
+from hovir_core.models.download import DownloadError, RemoteFile, download, is_complete, wanted
+from hovir_core.models.router import ModelEntry, Role
 
 BIG = b"x" * 5000
 SMALL = b"tokens\n"

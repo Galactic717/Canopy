@@ -97,7 +97,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: canopy-windows-installer
+          name: hovir-windows-installer
           path: out/
 
   release:
@@ -110,7 +110,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: canopy-windows-installer
+          name: hovir-windows-installer
           path: out
       - name: Create a draft release
         env:

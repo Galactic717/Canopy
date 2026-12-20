@@ -20,7 +20,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from canopy_core.models.router import ModelEntry
+from hovir_core.models.router import ModelEntry
 
 HUB = "https://huggingface.co"
 CHUNK = 1 << 20
@@ -118,10 +118,10 @@ def download(
     if not entry.files:
         raise DownloadError(f"{entry.id} is served by a model runtime, not downloaded here")
     if allow_unpinned is None:
-        allow_unpinned = os.environ.get("CANOPY_DEV") == "1"
+        allow_unpinned = os.environ.get("HOVIR_DEV") == "1"
     if entry.revision is None and not allow_unpinned:
         raise DownloadError(
-            f"{entry.id} has no pinned revision; set CANOPY_DEV=1 to use the newest commit"
+            f"{entry.id} has no pinned revision; set HOVIR_DEV=1 to use the newest commit"
         )
     revision = entry.revision or "main"
     folder = model_dir(root, entry)

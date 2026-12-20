@@ -20,7 +20,7 @@ model downloads with progress), an NSIS installer that ships the core and uv
 and prepares Python on first start, a release workflow with optional
 Authenticode signing, and contributor and security docs. Not done: a signing
 certificate (needs a maintainer), cloud adapters (still an open question;
-for now a remote server is allowed only with `CANOPY_ALLOW_REMOTE_LLM=1`),
+for now a remote server is allowed only with `HOVIR_ALLOW_REMOTE_LLM=1`),
 macOS builds, and the test on a clean Windows 11 PC that closes the stage.
 
 ## Open questions

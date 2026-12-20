@@ -6,7 +6,7 @@ import json
 from dataclasses import dataclass
 from typing import Any, Protocol
 
-from canopy_core.runtime import ChatClient
+from hovir_core.runtime import ChatClient
 
 SYSTEM_PROMPT = """You operate a computer for the user, one step at a time.
 Each turn you get the user's goal, the steps taken so far and a fresh screenshot

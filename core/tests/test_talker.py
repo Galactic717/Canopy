@@ -2,8 +2,8 @@ import json
 
 import pytest
 
-from canopy_core.agent.hands import StepError
-from canopy_core.agent.talker import (
+from hovir_core.agent.hands import StepError
+from hovir_core.agent.talker import (
     ModelTalker,
     Route,
     RuleTalker,
@@ -11,7 +11,7 @@ from canopy_core.agent.talker import (
     fallback_route,
     parse_route,
 )
-from canopy_core.runtime import ModelServerError
+from hovir_core.runtime import ModelServerError
 
 RUNNING = TaskState(running=True, goal="знайди погоду", steps=("Відкриваю Microsoft Edge: done",))
 IDLE = TaskState(running=False)

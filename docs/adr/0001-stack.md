@@ -5,9 +5,9 @@
 
 ## Context
 
-Canopy is an open-source desktop agent that sees the screen, listens to the
+Hovir is an open-source desktop agent that sees the screen, listens to the
 user, and drives the mouse and keyboard in real time. Commercial agents of
-this kind run on cloud models and send screen video to the cloud. Canopy runs
+this kind run on cloud models and send screen video to the cloud. Hovir runs
 on **local models by default**, keeps frames and audio on the machine, and
 supports Ukrainian and English from day one.
 

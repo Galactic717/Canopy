@@ -5,9 +5,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-from canopy_core.agent import Step
-from canopy_core.models import Profile
-from canopy_core.server import EVENT_TYPES, Server, Writer, serve
+from hovir_core.agent import Step
+from hovir_core.models import Profile
+from hovir_core.server import EVENT_TYPES, Server, Writer, serve
 
 SCHEMA = Path(__file__).resolve().parents[2] / "protocol" / "schema" / "event.schema.json"
 
@@ -50,14 +50,14 @@ def test_bad_lines_do_not_end_the_session():
 
 def test_runs_as_a_module(tmp_path):
     proc = subprocess.run(
-        [sys.executable, "-m", "canopy_core.server"],
+        [sys.executable, "-m", "hovir_core.server"],
         input='{"type":"user_message","text":"привіт"}\n{"type":"stop","reason":"user_button"}\n',
         encoding="utf-8",
         capture_output=True,
         text=True,
         timeout=30,
         check=True,
-        env={**os.environ, "CANOPY_DATA_DIR": str(tmp_path), "CANOPY_TALKER": "off"},
+        env={**os.environ, "HOVIR_DATA_DIR": str(tmp_path), "HOVIR_TALKER": "off"},
     )
     types = [json.loads(line)["type"] for line in proc.stdout.splitlines()]
     # No voice models in a fresh data dir: voice reports itself off (in Ukrainian,
@@ -132,7 +132,7 @@ class FixedTalker:
 
 
 def server_with(route):
-    from canopy_core.agent.talker import Route
+    from hovir_core.agent.talker import Route
 
     out = io.StringIO()
     talker = FixedTalker(Route(*route))
@@ -147,9 +147,9 @@ def lines(out):
 
 
 def test_a_question_is_answered_without_starting_the_hands():
-    server, out, talker = server_with(("chat", "Привіт! Я Canopy."))
+    server, out, talker = server_with(("chat", "Привіт! Я Hovir."))
     server.handle({"type": "user_message", "text": "привіт"})
-    assert lines(out) == [{"type": "agent_say", "text": "Привіт! Я Canopy."}]
+    assert lines(out) == [{"type": "agent_say", "text": "Привіт! Я Hovir."}]
     assert not server.agent.busy and talker.seen == [("привіт", False)]
 
 
@@ -170,7 +170,7 @@ def test_a_correction_reaches_the_goal():
 
 
 def test_a_stop_beats_a_slow_talker():
-    from canopy_core.agent.talker import Route
+    from hovir_core.agent.talker import Route
 
     pending = []
     out = io.StringIO()

@@ -1,6 +1,6 @@
 import pytest
 
-from canopy_core.agent.hands import FrameInfo, StepError, first_json_object, parse_step
+from hovir_core.agent.hands import FrameInfo, StepError, first_json_object, parse_step
 
 FRAME = FrameInfo(png_base64="", width=1280, height=800, screen=(0, 0, 1440, 900))
 
@@ -39,7 +39,7 @@ def test_done():
 
 
 def test_windows_prompt_mentions_ctrl():
-    from canopy_core.agent.hands import ModelHands
+    from hovir_core.agent.hands import ModelHands
 
     hands = ModelHands(client=None, model="m", platform="win32")
     system = hands.messages("goal", [], FRAME)[0]["content"]
@@ -47,7 +47,7 @@ def test_windows_prompt_mentions_ctrl():
 
 
 ELEMENTS = (
-    __import__("canopy_core.agent.hands", fromlist=["Element"]).Element(
+    __import__("hovir_core.agent.hands", fromlist=["Element"]).Element(
         id=7, role="button", name="Надіслати", x=1000, y=500, width=100, height=40
     ),
 )
@@ -77,7 +77,7 @@ def test_batch_is_capped_at_three():
 
 
 def test_element_list_uses_the_models_coordinates():
-    from canopy_core.agent.hands import element_list
+    from hovir_core.agent.hands import element_list
 
     assert "(933, 462)" in element_list(WITH_ELEMENTS, "pixel")
     assert "(729, 578)" in element_list(WITH_ELEMENTS, "norm1000")

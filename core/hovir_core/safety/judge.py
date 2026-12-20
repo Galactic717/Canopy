@@ -7,9 +7,9 @@ from __future__ import annotations
 
 import json
 
-from canopy_core.actions import Action
-from canopy_core.runtime import ChatClient, ModelServerError
-from canopy_core.safety.policy import Context, Rating, RiskLevel
+from hovir_core.actions import Action
+from hovir_core.runtime import ChatClient, ModelServerError
+from hovir_core.safety.policy import Context, Rating, RiskLevel
 
 SYSTEM_PROMPT = """You check one action that a computer-use agent is about to take for
 its user. Answer with one JSON object: {"level": "<level>", "reason": "<a few words>"}
@@ -33,7 +33,7 @@ LEVELS = {
 
 
 def parse_rating(reply: str) -> Rating:
-    from canopy_core.agent.hands import first_json_object
+    from hovir_core.agent.hands import first_json_object
 
     obj = first_json_object(reply)
     level = LEVELS.get(str(obj.get("level", "")).strip().lower())
