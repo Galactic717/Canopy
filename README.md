@@ -80,12 +80,13 @@ Ctrl+Alt+Space and speak.
 
 ```sh
 cd core && uv sync --extra voice
-CANOPY_DEV=1 uv run python -m canopy_core.models download
+uv run python -m canopy_core.models download
 ```
 
 `CANOPY_VOICE` picks the mode: `ptt` (default, push to talk), `always` or `off`.
-`CANOPY_DEV=1` allows model files whose revision is not pinned yet; every file
-is still checked against the hash the Hub lists.
+Speech models are pinned to a Hub commit in `models/manifest.json`, and every
+file is checked against the hash the Hub lists. `CANOPY_DEV=1` allows entries
+without a pinned revision while you try a new model.
 
 While the agent runs, pressing Esc twice stops it. On Windows the agent
 cannot control windows that run as administrator, because Windows blocks input
