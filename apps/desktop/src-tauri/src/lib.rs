@@ -1,4 +1,3 @@
-// The overlay module is declared but not wired yet (stage 4).
 #![allow(dead_code)]
 
 mod a11y;
@@ -47,6 +46,7 @@ fn to_core(state: &AppState, event: &Event) -> Result<(), String> {
 
 /// Esc becomes a global shortcut only while a session runs.
 fn begin_session(app: &AppHandle) {
+    overlay::show(app);
     let shortcuts = app.global_shortcut();
     if !shortcuts.is_registered(hotkeys::STOP_KEY) {
         if let Err(e) = shortcuts.register(hotkeys::STOP_KEY) {
@@ -61,6 +61,7 @@ fn begin_session(app: &AppHandle) {
 }
 
 fn end_session(app: &AppHandle) {
+    overlay::hide(app);
     let _ = app.global_shortcut().unregister(hotkeys::STOP_KEY);
     app.state::<AppState>().confirmations.clear();
 }

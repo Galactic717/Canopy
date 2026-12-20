@@ -25,6 +25,7 @@ class RuntimeConfig:
     base_url: str = DEFAULT_URL
     hands_model: str = "holo-3.1-9b"
     talker_model: str = "qwen3.5-9b"
+    judge_model: str = "qwen3.5-2b"
     coords: str = "pixel"  # pixel | norm1 | norm1000
     timeout: float = 120.0
 
@@ -37,6 +38,7 @@ class RuntimeConfig:
             base_url=os.environ.get("CANOPY_LLM_URL", cls.base_url),
             hands_model=os.environ.get("CANOPY_HANDS_MODEL", cls.hands_model),
             talker_model=os.environ.get("CANOPY_TALKER_MODEL", cls.talker_model),
+            judge_model=os.environ.get("CANOPY_JUDGE_MODEL", cls.judge_model),
             coords=coords,
         )
 

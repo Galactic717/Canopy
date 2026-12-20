@@ -125,6 +125,10 @@ pub enum Event {
     ConfirmRequest {
         action: Action,
         summary: String,
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        why: String,
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        window: String,
     },
     ConfirmResponse {
         action_id: String,

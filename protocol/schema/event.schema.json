@@ -145,6 +145,14 @@
         },
         "summary": {
           "type": "string"
+        },
+        "why": {
+          "type": "string",
+          "description": "Which rule or judge asked for the confirmation."
+        },
+        "window": {
+          "type": "string",
+          "description": "Title of the window the action happens in."
         }
       },
       "required": [

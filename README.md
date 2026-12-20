@@ -65,6 +65,9 @@ The agent talks to a local OpenAI-compatible server. Settings, all optional:
 | `CANOPY_HANDS_COORDS` | `pixel` | How the model reports points: `pixel`, `norm1` or `norm1000` |
 | `CANOPY_TALKER_MODEL` | `qwen3.5-9b` | General model that routes messages and answers questions |
 | `CANOPY_TALKER` | `on` | `off` routes messages by fixed rules only |
+| `CANOPY_JUDGE_MODEL` | `qwen3.5-2b` | Small model that may raise an action's risk level |
+| `CANOPY_JUDGE` | `on` | `off` leaves risk to the fixed rules |
+| `CANOPY_ALLOWED_APPS` | empty | Comma-separated window names the agent may act in, e.g. `edge,explorer` |
 | `CANOPY_DATA_DIR` | `%APPDATA%\Canopy` | Where the audit log is kept |
 
 Voice (optional): install the extra and download the speech models once

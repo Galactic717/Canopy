@@ -216,7 +216,7 @@ def test_three_planned_actions_run_without_new_looks():
         ),
         Step(done="ok"),
     )
-    agent.start("weather")
+    agent.start("Знайди погоду в Києві")
     agent.on_frame(frame_for(events))
     for _ in range(3):
         request = [e for e in events if e["type"] == "action_request"][-1]
@@ -264,3 +264,24 @@ def test_each_step_reports_its_timing():
     agent.on_result(events[-1]["action"]["id"], True, None)
     metrics = [e for e in events if e["type"] == "metrics"]
     assert metrics and metrics[0]["total_ms"] is not None and metrics[0]["think_ms"] is not None
+
+
+def test_typing_text_the_user_never_said_asks_first():
+    agent, events, _ = make(Step(action={"kind": "type", "text": "мій пароль від пошти: 1234"}))
+    agent.start("Знайди погоду в Києві")
+    agent.on_frame(frame_for(events))
+    card = events[-1]
+    assert card["type"] == "confirm_request" and card["why"] == "the text did not come from you"
+
+
+def test_a_spoken_correction_counts_as_the_users_words():
+    agent, events, _ = make(
+        Step(action={"kind": "scroll", "dy": -1}), Step(action={"kind": "type", "text": "Львів"})
+    )
+    agent.start("Знайди погоду")
+    agent.on_frame(frame_for(events))
+    agent.add_instruction("у Львові")
+    scroll = [e for e in events if e["type"] == "action_request"][-1]
+    agent.on_result(scroll["action"]["id"], True, None)
+    agent.on_frame(frame_for(events))
+    assert [e for e in events if e["type"] == "action_request"][-1]["action"]["text"] == "Львів"

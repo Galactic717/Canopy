@@ -54,7 +54,7 @@ export type AgentEvent =
     }
   | { type: "voice"; state: "ptt" | "always" | "off"; message: string }
   | { type: "action_request"; action: Action; risk: RiskLevel }
-  | { type: "confirm_request"; action: Action; summary: string }
+  | { type: "confirm_request"; action: Action; summary: string; why?: string; window?: string }
   | { type: "action_result"; action_id: string; ok: boolean; error?: string }
   | { type: "stop"; reason: string };
 

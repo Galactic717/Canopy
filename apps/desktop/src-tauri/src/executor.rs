@@ -15,6 +15,9 @@ use crate::protocol::{Action, ActionKind, Target};
 
 const FORBIDDEN_APPS: &[&str] = &[
     "credential manager",
+    "windows security",
+    "безпека windows",
+    "defender",
     "1password",
     "bitwarden",
     "keepass",
@@ -58,6 +61,12 @@ const SENSITIVE_WORDS: &[&str] = &[
     "publish",
     "post",
     "empty trash",
+    "forward",
+    "share",
+    "allow",
+    "grant",
+    "upload",
+    "install",
     "надіслати",
     "відправити",
     "видалити",
@@ -67,6 +76,11 @@ const SENSITIVE_WORDS: &[&str] = &[
     "підтвердити",
     "переказати",
     "опублікувати",
+    "переслати",
+    "поділитися",
+    "надати доступ",
+    "дозволити",
+    "встановити",
 ];
 
 /// Chords that commit, destroy or reach the system. Lower-case, order-insensitive.

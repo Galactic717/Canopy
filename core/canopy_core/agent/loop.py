@@ -16,7 +16,7 @@ from canopy_core.actions import Action, ActionError, ActionKind
 from canopy_core.agent.hands import Element, FrameInfo, Hands, StepError
 from canopy_core.audit import AuditLog
 from canopy_core.runtime import ModelServerError
-from canopy_core.safety import Decision, PolicyEngine
+from canopy_core.safety import Context, Decision, PolicyEngine
 
 Event = dict[str, Any]
 
@@ -83,6 +83,7 @@ class Agent:
 
     def _reset(self) -> None:
         self.goal: str | None = None
+        self.user_words = ""  # the goal and every correction, verbatim
         self.history: list[str] = []
         self.steps = 0
         self.failures = 0
@@ -126,6 +127,7 @@ class Agent:
                 return
             self._reset()
             self.goal = goal
+            self.user_words = goal
             self._request_frame()
 
     def stop(self) -> None:
@@ -160,6 +162,7 @@ class Agent:
             if not self.busy:
                 return
             self.goal = f"{self.goal}\nThe user added: {text}"
+            self.user_words = f"{self.user_words}\n{text}"
             self.history.append(f"the user said: {text}")
         self.resume()
 
@@ -340,7 +343,14 @@ class Agent:
             and self.frame is not None
             and self.frame.focused_password
         )
-        decision = self.policy.decide(action, context=goal, focused_password=focused_password)
+        context = Context(
+            goal=goal,
+            user_words=self.user_words,
+            window=self.frame.window if self.frame else "",
+            steps=tuple(self.history[-5:]),
+            focused_password=focused_password,
+        )
+        decision = self.policy.decide(action, context)
         if not decision.allowed:
             self._log(action, decision, "refused")
             self._finish("policy", f"Цю дію я не виконую: {decision.reason}.")
@@ -352,6 +362,8 @@ class Agent:
                     "type": "confirm_request",
                     "action": action.to_dict(),
                     "summary": describe(action),
+                    "why": decision.reason,
+                    "window": context.window,
                 }
             )
             return

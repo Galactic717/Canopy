@@ -27,6 +27,13 @@ function describe(action: Action): string {
   }
 }
 
+// Reasons from the core's policy, in plain Ukrainian.
+const WHY: Record<string, string> = {
+  "the text did not come from you": "цього тексту не було у ваших словах",
+  "key chord that commits or deletes": "ця комбінація клавіш надсилає або видаляє",
+  "judge raised the level": "модель-суддя вважає дію ризикованою",
+};
+
 const STOP_REASONS: Record<string, string> = {
   user_hotkey: "подвійний Esc",
   user_button: "кнопка Стоп",
@@ -88,7 +95,13 @@ export function App() {
           setLines((l) => [...l, { who: "system", text: `Помилка: ${payload.message}` }]);
           break;
         case "action_request":
-          setLines((l) => [...l, { who: "system", text: describe(payload.action) }]);
+          setLines((l) => [
+            ...l,
+            {
+              who: "system",
+              text: describe(payload.action) + (payload.risk === "sensitive" ? " (підтверджено)" : ""),
+            },
+          ]);
           break;
         case "action_result":
           if (!payload.ok) {
@@ -186,7 +199,22 @@ export function App() {
 
       {pending && (
         <section className="confirm" role="alertdialog" aria-label="Підтвердження дії">
-          <p>{pending.summary}</p>
+          <p>
+            <strong>{pending.summary}</strong>
+          </p>
+          {pending.action.kind === "type" && pending.action.text && (
+            <pre className="typed">{pending.action.text}</pre>
+          )}
+          {pending.action.target?.name && <p>Елемент: «{pending.action.target.name}»</p>}
+          {pending.window && <p>Вікно: {pending.window}</p>}
+          {pending.why && (
+            <p className="why">
+              Чому питаю:{" "}
+              {pending.why.startsWith("judge: ")
+                ? "модель-суддя: " + pending.why.slice(7)
+                : (WHY[pending.why] ?? pending.why)}
+            </p>
+          )}
           <div>
             <button onClick={() => answer(true)}>Дозволити</button>
             <button onClick={() => answer(false)}>Скасувати</button>

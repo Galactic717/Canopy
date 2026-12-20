@@ -6,6 +6,7 @@ optional judge model may raise the level but never lower it.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from enum import IntEnum
 from typing import Protocol
@@ -27,6 +28,9 @@ class RiskLevel(IntEnum):
 # Apps the agent must never drive. Matched case-insensitively as substrings.
 FORBIDDEN_APPS = (
     "credential manager",
+    "windows security",
+    "безпека windows",
+    "defender",
     "1password",
     "bitwarden",
     "keepass",
@@ -75,6 +79,12 @@ SENSITIVE_WORDS = (
     "publish",
     "post",
     "empty trash",
+    "forward",
+    "share",
+    "allow",
+    "grant",
+    "upload",
+    "install",
     "надіслати",
     "відправити",
     "видалити",
@@ -84,6 +94,11 @@ SENSITIVE_WORDS = (
     "підтвердити",
     "переказати",
     "опублікувати",
+    "переслати",
+    "поділитися",
+    "надати доступ",
+    "дозволити",
+    "встановити",
 )
 
 KEY_ALIASES = {
@@ -167,10 +182,68 @@ def classify(action: Action) -> tuple[RiskLevel, str]:
     return RiskLevel.REVERSIBLE, "reversible input"
 
 
+_WORD = re.compile(r"[\w']+", re.UNICODE)
+
+
+def _stems(text: str) -> list[str]:
+    return [w[:4].lower() for w in _WORD.findall(text) if len(w) >= 3]
+
+
+def typed_from_user(text: str, user_words: str) -> bool:
+    """Whether typed text comes from what the user said.
+
+    At least half of the words of the text (compared by their first four
+    letters, with one letter of slack) must appear in the user's own words. Text a page or an email
+    put into the model's head usually does not pass, and that is how injected
+    instructions leak data: such typing needs a confirmation.
+    """
+    words = _stems(text)
+    if not words:
+        return True  # digits, a single short word, punctuation
+    known = set(_stems(user_words))
+
+    def near(w: str) -> bool:
+        # One differing letter is allowed, for endings and stem changes
+        # such as "Київ" / "Києві".
+        return w in known or any(
+            len(k) == len(w) and sum(a != b for a, b in zip(k, w, strict=True)) <= 1 for k in known
+        )
+
+    return sum(near(w) for w in words) / len(words) >= 0.5
+
+
+@dataclass(frozen=True)
+class Context:
+    """What the policy knows besides the action itself."""
+
+    goal: str = ""
+    user_words: str = ""  # the goal plus every correction, in the user's own words
+    window: str = ""  # title of the foreground window
+    steps: tuple[str, ...] = ()
+    focused_password: bool = False
+
+
+@dataclass(frozen=True)
+class Rating:
+    level: RiskLevel
+    reason: str = ""
+
+
 class Judge(Protocol):
     """A model that rates an action. It can only raise the risk level."""
 
-    def rate(self, action: Action, context: str) -> RiskLevel: ...
+    def rate(self, action: Action, context: Context) -> Rating: ...
+
+
+# Actions worth a judge call; scrolling and waiting change nothing.
+JUDGED = (
+    ActionKind.CLICK,
+    ActionKind.DOUBLE_CLICK,
+    ActionKind.TYPE,
+    ActionKind.KEY,
+    ActionKind.OPEN_APP,
+    ActionKind.DRAG,
+)
 
 
 @dataclass(frozen=True)
@@ -187,33 +260,46 @@ class Decision:
         return self.risk == RiskLevel.SENSITIVE
 
 
+def _allowed_window(window: str, allowed: tuple[str, ...]) -> bool:
+    w = window.lower()
+    return any(a in w for a in allowed)
+
+
 class PolicyEngine:
-    def __init__(self, judge: Judge | None = None) -> None:
+    def __init__(self, judge: Judge | None = None, allowed_apps: tuple[str, ...] = ()) -> None:
         self._judge = judge
+        self.allowed_apps = tuple(a.strip().lower() for a in allowed_apps if a.strip())
 
-    def decide(
-        self,
-        action: Action,
-        context: str = "",
-        after_untrusted: bool = False,
-        focused_password: bool = False,
-    ) -> Decision:
-        """Decide how to treat an action.
-
-        ``after_untrusted`` is set when the plan was formed after reading
-        third-party content (web pages, emails). It never lowers a level.
-        """
-        if focused_password and action.kind == ActionKind.TYPE:
+    def decide(self, action: Action, context: Context | str = "", **legacy) -> Decision:
+        """Decide how to treat an action. Every check can only raise the level."""
+        if isinstance(context, str):
+            context = Context(goal=context, user_words=context, **legacy)
+        if context.focused_password and action.kind == ActionKind.TYPE:
             return Decision(RiskLevel.FORBIDDEN, "the focused field is a password box")
         risk, reason = classify(action)
         if risk == RiskLevel.FORBIDDEN:
             return Decision(risk, reason)
-        if self._judge is not None:
-            rated = self._judge.rate(action, context)
-            if rated > risk:
-                risk, reason = rated, "judge model raised the level"
-        if after_untrusted and risk == RiskLevel.REVERSIBLE and action.kind == ActionKind.TYPE:
-            # Typing text that came from a page into another place is how
-            # injected instructions leak data; ask first.
-            risk, reason = RiskLevel.SENSITIVE, "typing after reading untrusted content"
+
+        if self.allowed_apps and action.kind != ActionKind.WAIT:
+            if action.kind == ActionKind.OPEN_APP:
+                if not _allowed_window(action.app or "", self.allowed_apps):
+                    return Decision(RiskLevel.FORBIDDEN, "this app is not in your allowed list")
+            elif context.window and not _allowed_window(context.window, self.allowed_apps):
+                return Decision(RiskLevel.FORBIDDEN, "this window is not in your allowed list")
+
+        if (
+            action.kind == ActionKind.TYPE
+            and risk < RiskLevel.SENSITIVE
+            and not typed_from_user(action.text or "", context.user_words)
+        ):
+            risk, reason = RiskLevel.SENSITIVE, "the text did not come from you"
+
+        if self._judge is not None and risk == RiskLevel.REVERSIBLE and action.kind in JUDGED:
+            try:
+                rating = self._judge.rate(action, context)
+            except Exception:  # a judge that fails never lowers or blocks
+                rating = Rating(risk)
+            if rating.level > risk:
+                risk = rating.level
+                reason = f"judge: {rating.reason}" if rating.reason else "judge raised the level"
         return Decision(risk, reason)

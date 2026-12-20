@@ -21,6 +21,8 @@ from canopy_core.audit import AuditLog
 from canopy_core.models import Profile, choose_profile, detect_hardware
 from canopy_core.paths import data_dir
 from canopy_core.runtime import ChatClient, RuntimeConfig
+from canopy_core.safety import PolicyEngine
+from canopy_core.safety.judge import ModelJudge
 
 EVENT_TYPES = frozenset(
     {
@@ -74,6 +76,7 @@ class Server:
         spawn: Callable[[Callable[[], None]], None] | None = None,
         settle: float | None = None,
         talker: Talker | None = None,
+        policy: PolicyEngine | None = None,
     ) -> None:
         self.profile = profile
         self._write = emit
@@ -82,7 +85,7 @@ class Server:
         self.spawn = spawn or (lambda fn: threading.Thread(target=fn, daemon=True).start())
         self.voice = None  # a VoiceLoop once voice is running
         kwargs = {} if settle is None else {"settle": settle}
-        self.agent = Agent(hands, self.emit, audit=audit, spawn=spawn, **kwargs)
+        self.agent = Agent(hands, self.emit, policy=policy, audit=audit, spawn=spawn, **kwargs)
 
     def emit(self, event: Event) -> None:
         self._write(event)
@@ -226,7 +229,12 @@ def main() -> None:
     talker: Talker = RuleTalker()
     if os.environ.get("CANOPY_TALKER", "on") != "off":
         talker = ModelTalker(ChatClient(config.base_url, 20.0), config.talker_model)
-    server = Server(profile, hands, Writer(sys.stdout), audit=audit, talker=talker)
+    judge = None
+    if os.environ.get("CANOPY_JUDGE", "on") != "off":
+        judge = ModelJudge(ChatClient(config.base_url, 15.0), config.judge_model)
+    allowed = tuple(os.environ.get("CANOPY_ALLOWED_APPS", "").split(","))
+    policy = PolicyEngine(judge=judge, allowed_apps=allowed)
+    server = Server(profile, hands, Writer(sys.stdout), audit=audit, talker=talker, policy=policy)
     server.emit(server.hello())
     start_voice(server, profile)
     for line in sys.stdin:
