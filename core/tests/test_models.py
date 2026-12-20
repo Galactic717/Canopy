@@ -1,6 +1,6 @@
 import pytest
 
-from canopy_core.models import (
+from hovir_core.models import (
     Hardware,
     ModelRouter,
     Profile,

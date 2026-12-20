@@ -6,10 +6,12 @@ NSIS installer on `windows-latest`:
 1. `scripts/stage_bundle.py --pin` copies the core's tracked source with its
    `uv.lock`, the model manifest with every downloadable entry pinned to the
    Hub commit it points at that day, and the runner's `uv` into the Tauri
-   project.
+   project. It also writes `THIRD_PARTY_LICENSES.txt`: the license texts of
+   every Rust crate compiled into the app for the target, every JavaScript
+   package bundled into the window, and uv (from `third_party/uv`).
 2. `pnpm tauri build --config src-tauri/tauri.bundle.conf.json` builds the app
-   and the installer, with the core, the manifest, `LICENSE` and `NOTICE` as
-   resources and `uv.exe` next to `Canopy.exe`.
+   and the installer, with the core, the manifest, `LICENSE`, `NOTICE` and
+   `THIRD_PARTY_LICENSES.txt` as resources and `uv.exe` next to `Hovir.exe`.
 3. The installer and `SHA256SUMS.txt` are uploaded as a workflow artifact.
 
 Pushes that change the packaging run steps 1 to 3 so breakage shows early.

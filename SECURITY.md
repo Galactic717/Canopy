@@ -1,6 +1,6 @@
 # Security policy
 
-Canopy clicks and types on a real computer, so a bug that lets a web page,
+Hovir clicks and types on a real computer, so a bug that lets a web page,
 an email, a file or a model trick it into a sensitive action is a security
 bug. So is anything that sends screenshots or other data off the computer
 without the user asking.
@@ -30,4 +30,4 @@ the local model server already.
 
 ## Supported versions
 
-Only the latest release gets fixes while Canopy is in alpha.
+Only the latest release gets fixes while Hovir is in alpha.

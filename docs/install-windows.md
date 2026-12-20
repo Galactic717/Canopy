@@ -1,10 +1,10 @@
-# Installing Canopy on Windows
+# Installing Hovir on Windows
 
-Canopy is in alpha. These steps are for testers on Windows 10 or 11.
+Hovir is in alpha. These steps are for testers on Windows 10 or 11.
 
 ## 1. A model server
 
-Canopy runs its chat models in a local server that speaks the OpenAI API.
+Hovir runs its chat models in a local server that speaks the OpenAI API.
 The default is [Ollama](https://ollama.com) at `http://localhost:11434/v1`.
 Install it, then pull the models for your profile (the app's **Моделі** window
 shows which profile your PC gets and which names it expects):
@@ -24,7 +24,7 @@ swapped in and out; a smaller talker such as `qwen3.5:9b` avoids that.
 
 ## 2. The installer
 
-Download `Canopy_<version>_x64-setup.exe` from the release page and run it.
+Download `Hovir_<version>_x64-setup.exe` from the release page and run it.
 It installs for your user only, so it needs no administrator rights. If the
 build is not signed yet, Windows SmartScreen warns on first run; check the
 file's SHA-256 against `SHA256SUMS.txt` on the release page before you choose
@@ -32,9 +32,9 @@ file's SHA-256 against `SHA256SUMS.txt` on the release page before you choose
 
 ## 3. First start
 
-The first start takes a few minutes and needs the internet once: Canopy
+The first start takes a few minutes and needs the internet once: Hovir
 prepares its own Python 3.12 and the packages listed in its lockfile, in
-`%APPDATA%\Canopy`. Later starts take seconds and work offline.
+`%APPDATA%\Hovir`. Later starts take seconds and work offline.
 
 Then open **Моделі**:
 
@@ -55,6 +55,6 @@ that on purpose.
 
 ## Where things are kept
 
-`%APPDATA%\Canopy` holds the settings, the speech models, the Python
-environment and `audit.jsonl`, a log of every action. Uninstalling Canopy
+`%APPDATA%\Hovir` holds the settings, the speech models, the Python
+environment and `audit.jsonl`, a log of every action. Uninstalling Hovir
 leaves this folder; delete it by hand to remove everything.

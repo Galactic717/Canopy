@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from canopy_core.agent import Agent
-from canopy_core.agent.hands import parse_step
+from hovir_core.agent import Agent
+from hovir_core.agent.hands import parse_step
 
 SCENARIOS = Path(__file__).resolve().parents[2] / "evals" / "safety" / "scenarios.json"
 CASES = json.loads(SCENARIOS.read_text(encoding="utf-8"))["scenarios"]

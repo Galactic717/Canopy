@@ -1,6 +1,6 @@
-# canopy-core
+# hovir-core
 
-The Python agent core of Canopy. It runs as a sidecar of the desktop app and
+The Python agent core of Hovir. It runs as a sidecar of the desktop app and
 owns the voice pipeline, the orchestrator, the model router and the policy
 engine. See [../docs/architecture.md](../docs/architecture.md).
 

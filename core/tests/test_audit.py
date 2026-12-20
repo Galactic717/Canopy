@@ -1,8 +1,8 @@
 import json
 
-from canopy_core.actions import Action
-from canopy_core.audit import AuditLog
-from canopy_core.safety import PolicyEngine
+from hovir_core.actions import Action
+from hovir_core.audit import AuditLog
+from hovir_core.safety import PolicyEngine
 
 
 def test_typed_text_is_not_logged(tmp_path):

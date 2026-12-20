@@ -1,7 +1,7 @@
 import pytest
 
-from canopy_core.actions import Action
-from canopy_core.safety import Context, PolicyEngine, Rating, RiskLevel, classify, typed_from_user
+from hovir_core.actions import Action
+from hovir_core.safety import Context, PolicyEngine, Rating, RiskLevel, classify, typed_from_user
 
 
 def act(**kw):
@@ -105,7 +105,7 @@ def test_executor_word_lists_match_the_core():
     import re
     from pathlib import Path
 
-    from canopy_core.safety import policy
+    from hovir_core.safety import policy
 
     rust = (
         Path(__file__).resolve().parents[2] / "apps/desktop/src-tauri/src/executor.rs"

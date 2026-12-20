@@ -2,7 +2,7 @@
 //! Frames stay in memory and go only to the local core; they are never written to disk.
 
 use base64::Engine;
-use image::{imageops::FilterType, ImageFormat, RgbaImage};
+use image::{imageops::FilterType, RgbaImage};
 
 use crate::protocol::Rect;
 
@@ -28,19 +28,47 @@ pub trait Capturer {
     fn capture(&mut self) -> Result<Frame, String>;
 }
 
-/// Downscale (never upscale) and encode as PNG.
+/// Bilinear downscale with SIMD; about 20 times faster than image's resize
+/// for a 2560x1440 screen. Screenshots are opaque, so alpha is left alone.
+pub fn downscale(image: RgbaImage, width: u32, height: u32) -> Result<RgbaImage, String> {
+    use fast_image_resize::{
+        images::Image, FilterType as F, PixelType, ResizeAlg, ResizeOptions, Resizer,
+    };
+    let (w, h) = (image.width(), image.height());
+    let src =
+        Image::from_vec_u8(w, h, image.into_raw(), PixelType::U8x4).map_err(|e| e.to_string())?;
+    let mut dst = Image::new(width, height, PixelType::U8x4);
+    let options = ResizeOptions::new()
+        .resize_alg(ResizeAlg::Convolution(F::Bilinear))
+        .use_alpha(false);
+    Resizer::new()
+        .resize(&src, &mut dst, &options)
+        .map_err(|e| e.to_string())?;
+    RgbaImage::from_raw(width, height, dst.into_vec()).ok_or_else(|| "bad resize buffer".into())
+}
+
+/// Downscale (never upscale) and encode as PNG with fast compression: the
+/// frame goes through a pipe to a local model, so a smaller file saves
+/// almost nothing while strong compression costs about 120 ms.
 pub fn encode(image: RgbaImage, screen: Rect, max_width: u32) -> Result<Frame, String> {
+    use image::codecs::png::{CompressionType, FilterType as PngFilter, PngEncoder};
+    use image::ImageEncoder;
     let image = if image.width() > max_width {
         let height =
             (image.height() as u64 * max_width as u64 / image.width() as u64).max(1) as u32;
-        image::imageops::resize(&image, max_width, height, FilterType::Triangle)
+        downscale(image, max_width, height)?
     } else {
         image
     };
     let hash = coarse_hash(&image);
     let mut png = Vec::new();
-    image
-        .write_to(&mut std::io::Cursor::new(&mut png), ImageFormat::Png)
+    PngEncoder::new_with_quality(&mut png, CompressionType::Fast, PngFilter::Adaptive)
+        .write_image(
+            image.as_raw(),
+            image.width(),
+            image.height(),
+            image::ExtendedColorType::Rgba8,
+        )
         .map_err(|e| e.to_string())?;
     Ok(Frame {
         hash,
@@ -121,5 +149,83 @@ mod tests {
         }
         assert_eq!(coarse_hash(&base), coarse_hash(&cursor));
         assert_ne!(coarse_hash(&base), coarse_hash(&dialog));
+    }
+}
+
+#[cfg(test)]
+mod bench {
+    use super::*;
+    use image::codecs::png::{CompressionType, FilterType as PngFilter, PngEncoder};
+    use image::ImageEncoder;
+
+    /// A screen-like picture: flat panels, lines of "text" and a photo area.
+    fn screen_like(w: u32, h: u32) -> RgbaImage {
+        let mut seed = 7u32;
+        let mut rnd = || {
+            seed ^= seed << 13;
+            seed ^= seed >> 17;
+            seed ^= seed << 5;
+            seed
+        };
+        RgbaImage::from_fn(w, h, |x, y| {
+            if y < 80 {
+                image::Rgba([235, 235, 240, 255])
+            } else if x > w * 2 / 3 && y > h / 2 {
+                let v = (rnd() & 0xff) as u8;
+                image::Rgba([v, v / 2, 255 - v, 255])
+            } else if (y / 18) % 2 == 0 && (x / 7 + y) % 11 < 7 && rnd() % 3 == 0 {
+                image::Rgba([30, 30, 30, 255])
+            } else {
+                image::Rgba([255, 255, 255, 255])
+            }
+        })
+    }
+
+    #[test]
+    #[ignore = "prints timings; run with --release -- --ignored --nocapture"]
+    fn encode_timings() {
+        let big = screen_like(2560, 1440);
+        let screen = Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 2560.0,
+            height: 1440.0,
+        };
+        let t = std::time::Instant::now();
+        let frame = encode(big.clone(), screen, MAX_WIDTH).unwrap();
+        eprintln!(
+            "encode now: {:?}, {} KB",
+            t.elapsed(),
+            frame.png.len() / 1024
+        );
+
+        let t = std::time::Instant::now();
+        let _ = image::imageops::resize(&big, 1280, 720, FilterType::Triangle);
+        eprintln!("resize triangle (before): {:?}", t.elapsed());
+        let t = std::time::Instant::now();
+        let small = downscale(big.clone(), 1280, 720).unwrap();
+        eprintln!("resize simd bilinear (now): {:?}", t.elapsed());
+        let t = std::time::Instant::now();
+        let _ = coarse_hash(&small);
+        eprintln!("hash: {:?}", t.elapsed());
+        for (name, c, f) in [
+            ("default", CompressionType::Default, PngFilter::Adaptive),
+            ("fast", CompressionType::Fast, PngFilter::Adaptive),
+            ("fast/sub", CompressionType::Fast, PngFilter::Sub),
+        ] {
+            let t = std::time::Instant::now();
+            let mut out = Vec::new();
+            PngEncoder::new_with_quality(&mut out, c, f)
+                .write_image(small.as_raw(), 1280, 720, image::ExtendedColorType::Rgba8)
+                .unwrap();
+            eprintln!("png {name}: {:?}, {} KB", t.elapsed(), out.len() / 1024);
+        }
+        let rgb = image::DynamicImage::ImageRgba8(small.clone()).to_rgb8();
+        let t = std::time::Instant::now();
+        let mut out = Vec::new();
+        PngEncoder::new_with_quality(&mut out, CompressionType::Fast, PngFilter::Adaptive)
+            .write_image(rgb.as_raw(), 1280, 720, image::ExtendedColorType::Rgb8)
+            .unwrap();
+        eprintln!("png fast rgb: {:?}, {} KB", t.elapsed(), out.len() / 1024);
     }
 }

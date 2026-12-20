@@ -17,7 +17,7 @@ from pipecat.frames.frames import (  # noqa: E402
 )
 from pipecat.tests.utils import run_test  # noqa: E402
 
-from canopy_core.voice.pipeline import (  # noqa: E402
+from hovir_core.voice.pipeline import (  # noqa: E402
     Bridge,
     MicGate,
     SherpaSTTService,

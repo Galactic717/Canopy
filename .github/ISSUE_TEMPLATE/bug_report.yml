@@ -1,5 +1,5 @@
 name: Bug report
-description: Something in Canopy does not work as it should
+description: Something in Hovir does not work as it should
 labels: [bug]
 body:
   - type: markdown
@@ -11,7 +11,7 @@ body:
     id: what
     attributes:
       label: What happened
-      description: What you asked Canopy to do, and what it did.
+      description: What you asked Hovir to do, and what it did.
     validations:
       required: true
   - type: textarea
@@ -23,7 +23,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Canopy version
+      label: Hovir version
       placeholder: "0.0.1"
   - type: input
     id: system
@@ -40,6 +40,6 @@ body:
     attributes:
       label: Log lines
       description: >
-        From the app's window, or the audit log in %APPDATA%\Canopy\audit.jsonl.
+        From the app's window, or the audit log in %APPDATA%\Hovir\audit.jsonl.
         Remove anything private, such as text the agent typed.
       render: text

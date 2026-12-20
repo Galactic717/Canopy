@@ -211,7 +211,7 @@ wheels = [
 ]
 
 [[package]]
-name = "canopy-core"
+name = "hovir-core"
 version = "0.0.1"
 source = { editable = "." }
 

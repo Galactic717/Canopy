@@ -49,7 +49,7 @@ export function App() {
   const [lines, setLines] = useState<Line[]>([
     {
       who: "system",
-      text: "Запускаю ядро. Перший запуск після встановлення може тривати кілька хвилин: Canopy готує Python і пакети.",
+      text: "Запускаю ядро. Перший запуск після встановлення може тривати кілька хвилин: Hovir готує Python і пакети.",
     },
   ]);
   const [showModels, setShowModels] = useState(false);
@@ -178,7 +178,7 @@ export function App() {
   return (
     <main className="panel">
       <header>
-        <strong>Canopy</strong>
+        <strong>Hovir</strong>
         <span className={running ? "dot on" : "dot"} aria-label={running ? "працює" : "очікує"} />
         {lastStep && <small className="timing">{lastStep}</small>}
         <button onClick={() => setShowModels((v) => !v)} aria-pressed={showModels}>
@@ -192,7 +192,7 @@ export function App() {
       {perms && (perms.screen_recording === "denied" || perms.accessibility === "denied") && (
         <section className="confirm" role="alert">
           <p>
-            Canopy потрібні дозволи «Запис екрана» та «Універсальний доступ» у Системних
+            Hovir потрібні дозволи «Запис екрана» та «Універсальний доступ» у Системних
             параметрах. Після «Запису екрана» macOS може попросити перезапустити застосунок.
           </p>
           <button onClick={() => void invoke("request_permissions")}>Відкрити налаштування</button>
@@ -245,7 +245,7 @@ export function App() {
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           placeholder="Що зробити? Подвійний Esc зупиняє агента"
-          aria-label="Завдання для Canopy"
+          aria-label="Завдання для Hovir"
         />
         <button type="submit">Надіслати</button>
         {voice && voice.state !== "off" && (

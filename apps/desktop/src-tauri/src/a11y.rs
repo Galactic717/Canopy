@@ -79,7 +79,9 @@ pub fn best_match<'a>(
 mod platform {
     use std::collections::VecDeque;
 
-    use uiautomation::types::ControlType;
+    use uiautomation::core::{UICacheRequest, UICondition};
+    use uiautomation::types::{ControlType, ElementMode, TreeScope, UIProperty};
+    use uiautomation::variants::Variant;
     use uiautomation::{UIAutomation, UIElement};
 
     use super::{Element, Snapshot, MAX_ELEMENTS, MAX_VISITED};
@@ -117,10 +119,94 @@ mod platform {
         Ok(window)
     }
 
+    /// Visible, enabled elements of the usable kinds, as one condition.
+    fn usable_condition(a: &UIAutomation) -> uiautomation::Result<UICondition> {
+        let mut kinds: Option<UICondition> = None;
+        for kind in USABLE {
+            let one = a.create_property_condition(
+                UIProperty::ControlType,
+                Variant::from(*kind as i32),
+                None,
+            )?;
+            kinds = Some(match kinds {
+                Some(rest) => a.create_or_condition(rest, one)?,
+                None => one,
+            });
+        }
+        let on_screen =
+            a.create_property_condition(UIProperty::IsOffscreen, Variant::from(false), None)?;
+        let enabled =
+            a.create_property_condition(UIProperty::IsEnabled, Variant::from(true), None)?;
+        let visible = a.create_and_condition(on_screen, enabled)?;
+        a.create_and_condition(visible, kinds.expect("USABLE is not empty"))
+    }
+
+    /// One cross-process call: UI Automation filters the window's subtree and
+    /// returns the properties we read with it. Walking the tree element by
+    /// element costs several calls into the target app per element, which
+    /// took seconds on large windows such as browsers.
+    fn cached_elements(
+        a: &UIAutomation,
+        window: &UIElement,
+    ) -> uiautomation::Result<Vec<UIElement>> {
+        let cache: UICacheRequest = a.create_cache_request()?;
+        for property in [
+            UIProperty::ControlType,
+            UIProperty::Name,
+            UIProperty::BoundingRectangle,
+            UIProperty::HasKeyboardFocus,
+            UIProperty::IsPassword,
+        ] {
+            cache.add_property(property)?;
+        }
+        cache.set_element_mode(ElementMode::None)?;
+        window.find_all_build_cache(TreeScope::Descendants, &usable_condition(a)?, &cache)
+    }
+
+    fn element_from_cache(el: &UIElement, id: u32) -> Option<Element> {
+        let kind = el.get_cached_control_type().ok()?;
+        let name = el.get_cached_name().unwrap_or_default();
+        if name.trim().is_empty() && kind != ControlType::Edit {
+            return None;
+        }
+        let r = el.get_cached_bounding_rectangle().ok()?;
+        let (w, h) = (r.get_right() - r.get_left(), r.get_bottom() - r.get_top());
+        if w <= 0 || h <= 0 {
+            return None;
+        }
+        Some(Element {
+            id,
+            role: format!("{kind:?}").to_lowercase(),
+            name: name.chars().take(80).collect(),
+            x: r.get_left() as f64,
+            y: r.get_top() as f64,
+            width: w as f64,
+            height: h as f64,
+            focused: el.has_cached_keyboard_focus().unwrap_or(false),
+            password: el.is_cached_password().unwrap_or(false),
+        })
+    }
+
     pub fn snapshot() -> Result<Snapshot, String> {
         let a = UIAutomation::new().map_err(|e| e.to_string())?;
         let focused = a.get_focused_element().map_err(|e| e.to_string())?;
         let window = top_window(&a, focused.clone())?;
+        if let Ok(found) = cached_elements(&a, &window) {
+            let mut elements = Vec::new();
+            for el in &found {
+                if elements.len() >= MAX_ELEMENTS {
+                    break;
+                }
+                if let Some(e) = element_from_cache(el, elements.len() as u32 + 1) {
+                    elements.push(e);
+                }
+            }
+            return Ok(Snapshot {
+                window: window.get_name().unwrap_or_default(),
+                elements,
+            });
+        }
+        // Some providers refuse cached searches; walk the tree instead.
         let walker = a.get_control_view_walker().map_err(|e| e.to_string())?;
         let mut out = Snapshot {
             window: window.get_name().unwrap_or_default(),

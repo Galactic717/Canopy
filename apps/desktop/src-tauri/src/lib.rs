@@ -85,8 +85,14 @@ fn on_core_event(app: &AppHandle, event: Event) {
         Event::FrameRequest { id } => {
             // A task is running (it may have started by voice): arm the Esc stop.
             begin_session(app);
-            let snapshot = a11y::snapshot();
-            let reply = match MainDisplay.capture() {
+            // The accessibility tree and the screenshot are independent, so
+            // read both at once; the step waits only for the slower one.
+            let (snapshot, captured) = std::thread::scope(|s| {
+                let tree = s.spawn(a11y::snapshot);
+                let captured = MainDisplay.capture();
+                (tree.join().unwrap_or_default(), captured)
+            });
+            let reply = match captured {
                 Ok(frame) => Event::Frame {
                     png_base64: frame.png_base64(),
                     width: frame.width,
@@ -166,7 +172,7 @@ fn request_permissions() {
 #[tauri::command]
 fn user_message(app: AppHandle, state: State<AppState>, text: String) -> Result<(), String> {
     if !permissions::check().ready() {
-        return Err("Canopy потрібні дозволи «Запис екрана» та «Універсальний доступ».".into());
+        return Err("Hovir потрібні дозволи «Запис екрана» та «Універсальний доступ».".into());
     }
     state.stop.store(false, Ordering::SeqCst);
     begin_session(&app);
@@ -307,7 +313,7 @@ pub fn run() {
             settings_update
         ])
         .build(tauri::generate_context!())
-        .expect("error while building Canopy");
+        .expect("error while building Hovir");
 
     app.run(|handle, event| {
         if let RunEvent::Exit = event {

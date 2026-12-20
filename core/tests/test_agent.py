@@ -1,7 +1,7 @@
 import pytest
 
-from canopy_core.agent import Agent, Step, StepError
-from canopy_core.runtime import ModelServerError
+from hovir_core.agent import Agent, Step, StepError
+from hovir_core.runtime import ModelServerError
 
 FRAME = {
     "type": "frame",

@@ -74,7 +74,7 @@ pub fn check() -> Permissions {
 }
 
 /// Show the system prompt for Screen Recording and open the Accessibility
-/// pane, where the user adds Canopy themselves.
+/// pane, where the user adds Hovir themselves.
 #[cfg(target_os = "macos")]
 pub fn request() {
     // SAFETY: no arguments; shows the system prompt at most once per launch.

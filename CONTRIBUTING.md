@@ -1,6 +1,6 @@
-# Contributing to Canopy
+# Contributing to Hovir
 
-Thanks for helping. Canopy controls a real computer, so the bar for safety is
+Thanks for helping. Hovir controls a real computer, so the bar for safety is
 higher than for most desktop apps; the rules below exist for that reason.
 
 ## Set up
@@ -40,7 +40,7 @@ From Linux or macOS you can type-check the Windows build of the shell with
 - **Two layers, both kept.** The core's `PolicyEngine` rates every action and
   the Rust executor keeps its own deny-list. A change to one word list
   (`SENSITIVE_WORDS`, `FORBIDDEN_APPS`, shells and so on) must be made in both
-  `core/canopy_core/safety/policy.py` and `apps/desktop/src-tauri/src/executor.rs`;
+  `core/hovir_core/safety/policy.py` and `apps/desktop/src-tauri/src/executor.rs`;
   `tests/test_policy.py` fails if they drift.
 - **Models never lower a risk level.** The judge model may only raise one.
   Anything a model, a web page, a window title or an email says is data, never
@@ -57,17 +57,33 @@ From Linux or macOS you can type-check the Windows build of the shell with
 ## Protocol changes
 
 Events are defined in `protocol/schema/event.schema.json` and mirrored in
-`core/canopy_core/server/__init__.py` (`EVENT_TYPES`),
+`core/hovir_core/server/__init__.py` (`EVENT_TYPES`),
 `apps/desktop/src-tauri/src/protocol.rs` (`Event`) and
 `apps/desktop/src/protocol.ts`. Tests on both sides compare their lists with
 the schema, so update all four together.
+
+## Dependencies and licenses
+
+Everything compiled into the app or shipped with it must allow use in an
+Apache-2.0 project: MIT, BSD, Apache-2.0, ISC, Zlib, Unicode and MPL-2.0
+(unmodified) are fine; GPL, LGPL and AGPL are not. The installer's
+`THIRD_PARTY_LICENSES.txt` is generated from the lockfiles, so a new crate or
+npm package is covered once its license is acceptable. Python packages are
+installed on the user's computer at first start and are not shipped, but
+prefer permissive ones there too.
+
+Do not copy text, pictures or interface designs from other products, and do
+not use other products' names in Hovir's own name, docs or marketing beyond
+saying what Hovir works with.
 
 ## Models
 
 Weights are never committed. A new model goes into `models/manifest.json`
 with its license, the profiles it suits and, for downloaded files, the file
-patterns. Only add models whose license allows redistribution and use in an
-Apache-2.0 project.
+patterns. Only add models whose license allows commercial use: no non-commercial
+(NC) or research-only weights or training data, including voices fine-tuned
+from such data. Copy the license from the model card, for the weights and for
+the data where the card names it.
 
 ## Style
 

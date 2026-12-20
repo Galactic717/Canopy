@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from canopy_core.actions import Action, ActionError, ActionKind
+from hovir_core.actions import Action, ActionError, ActionKind
 
 SCHEMA = Path(__file__).resolve().parents[2] / "protocol" / "schema" / "action.schema.json"
 
