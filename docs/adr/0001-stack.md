@@ -5,19 +5,11 @@
 
 ## Context
 
-Canopy is an open-source analog of OpenAI Skydive: a desktop agent that sees the
-screen, listens to the user, and drives the mouse and keyboard in real time.
-Skydive runs only on a cloud model and sends screen video to the cloud. Canopy's
-main difference is that it runs on **local models by default**, keeps frames and
-audio on the machine, and supports Ukrainian and English from day one.
-
-Update 2026-12-20: Skydive reached Windows on 2026-12-18 in the ChatGPT desktop
-app, free for an hour a week until 2027-01-02 and then on paid plans only.
-Reviews in the first week pointed at gaps Canopy addresses by design: no way
-to keep chosen apps out of its view (Canopy: `CANOPY_ALLOWED_APPS`, local
-frames), actions that published edits before the user reviewed them (Canopy:
-a click confirms every send or publish), and a demonstrated audio injection
-over a video call (Canopy: push-to-talk by default, see the threat model).
+Canopy is an open-source desktop agent that sees the screen, listens to the
+user, and drives the mouse and keyboard in real time. Commercial agents of
+this kind run on cloud models and send screen video to the cloud. Canopy runs
+on **local models by default**, keeps frames and audio on the machine, and
+supports Ukrainian and English from day one.
 
 Two stacks were compared:
 
@@ -45,7 +37,7 @@ We use **stack A**.
 | Judge model | Small local LLM plus fixed rules in code |
 | Speech-to-text | NVIDIA Parakeet TDT 0.6B v3 (covers Ukrainian) through sherpa-onnx |
 | Text-to-speech | Piper voices (uk_UA, en_US) through sherpa-onnx; Piper's own runtime is GPL-3.0 and is not used |
-| Cloud models | Optional adapters (Claude, OpenAI, Gemini), **off by default** |
+| Cloud models | Optional adapters for cloud providers, **off by default** |
 | Packaging | Python core as a Tauri sidecar, Authenticode-signed installer on Windows |
 
 Model weights are never bundled. They are downloaded on first run from a

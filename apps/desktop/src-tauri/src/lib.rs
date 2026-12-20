@@ -85,8 +85,14 @@ fn on_core_event(app: &AppHandle, event: Event) {
         Event::FrameRequest { id } => {
             // A task is running (it may have started by voice): arm the Esc stop.
             begin_session(app);
-            let snapshot = a11y::snapshot();
-            let reply = match MainDisplay.capture() {
+            // The accessibility tree and the screenshot are independent, so
+            // read both at once; the step waits only for the slower one.
+            let (snapshot, captured) = std::thread::scope(|s| {
+                let tree = s.spawn(a11y::snapshot);
+                let captured = MainDisplay.capture();
+                (tree.join().unwrap_or_default(), captured)
+            });
+            let reply = match captured {
                 Ok(frame) => Event::Frame {
                     png_base64: frame.png_base64(),
                     width: frame.width,

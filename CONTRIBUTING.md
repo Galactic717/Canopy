@@ -62,12 +62,28 @@ Events are defined in `protocol/schema/event.schema.json` and mirrored in
 `apps/desktop/src/protocol.ts`. Tests on both sides compare their lists with
 the schema, so update all four together.
 
+## Dependencies and licenses
+
+Everything compiled into the app or shipped with it must allow use in an
+Apache-2.0 project: MIT, BSD, Apache-2.0, ISC, Zlib, Unicode and MPL-2.0
+(unmodified) are fine; GPL, LGPL and AGPL are not. The installer's
+`THIRD_PARTY_LICENSES.txt` is generated from the lockfiles, so a new crate or
+npm package is covered once its license is acceptable. Python packages are
+installed on the user's computer at first start and are not shipped, but
+prefer permissive ones there too.
+
+Do not copy text, pictures or interface designs from other products, and do
+not use other products' names in Canopy's own name, docs or marketing beyond
+saying what Canopy works with.
+
 ## Models
 
 Weights are never committed. A new model goes into `models/manifest.json`
 with its license, the profiles it suits and, for downloaded files, the file
-patterns. Only add models whose license allows redistribution and use in an
-Apache-2.0 project.
+patterns. Only add models whose license allows commercial use: no non-commercial
+(NC) or research-only weights or training data, including voices fine-tuned
+from such data. Copy the license from the model card, for the weights and for
+the data where the card names it.
 
 ## Style
 

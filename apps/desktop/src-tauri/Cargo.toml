@@ -2,7 +2,7 @@
 name = "canopy-desktop"
 version = "0.0.1"
 edition = "2021"
-rust-version = "1.85"
+rust-version = "1.87"
 description = "Canopy desktop shell: overlay UI, screen capture, input and the action executor"
 license = "Apache-2.0"
 publish = false
@@ -23,6 +23,8 @@ xcap = "0.10"
 base64 = "0.23"
 tauri-plugin-global-shortcut = "2"
 image = { version = "0.25", default-features = false, features = ["png"] }
+# SIMD resizing: the screenshot downscale was most of the time spent per frame.
+fast_image_resize = "6.2"
 
 [target.'cfg(windows)'.dependencies]
 uiautomation = "0.26"

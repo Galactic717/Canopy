@@ -87,6 +87,14 @@ them depends on the hardware profile detected on first run.
 
 The boundaries are a starting point and will be set by measurements in stage 0.
 
+### Frame cost
+
+Each step reads the screen and the foreground window's elements at the same
+time. On Windows the elements come from one UI Automation search with the
+needed properties cached, instead of several calls into the target app per
+element. The screenshot is downscaled with SIMD and saved as PNG with fast
+compression: about 20 ms for a 2560x1440 screen instead of about 120 ms.
+
 ### The model window
 
 The UI asks the core with `models_request` and gets one `models` event: the
