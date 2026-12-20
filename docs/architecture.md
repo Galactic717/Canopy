@@ -87,6 +87,34 @@ them depends on the hardware profile detected on first run.
 
 The boundaries are a starting point and will be set by measurements in stage 0.
 
+### The model window
+
+The UI asks the core with `models_request` and gets one `models` event: the
+profile and hardware, whether the model server answers and which names it
+lists (`GET /v1/models`), and for each role the chosen and the recommended
+model. Chat models are the server's to get (`ollama pull`); Canopy only
+checks that the chosen name is served.
+
+Speech models are files Canopy downloads itself on `model_download`, with
+`model_progress` events, and only entries of the manifest. A finished
+download starts the voice loop if it was waiting for that model.
+
+`settings_update` saves the server address and model names in
+`settings.json` in the data folder and points the running hands, talker and
+judge at them at once. The address must be on this computer unless
+`CANOPY_ALLOW_REMOTE_LLM=1`, because screenshots go to it. Environment
+variables win over saved settings.
+
+### Installed builds
+
+The installer ships the core's source and `uv.lock` as resources and `uv.exe`
+next to the app. On start the shell runs
+`uv run --frozen --no-dev --extra voice --python 3.12`, with the Python
+environment, the Python itself and bytecode in the data folder, so the
+install folder is never written to. The first start needs the internet once
+to fetch Python and the locked packages; later starts are offline. See
+[releasing](releasing.md).
+
 ## Safety
 
 See [threat-model.md](threat-model.md). In short: risk is decided by fixed

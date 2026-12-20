@@ -13,6 +13,16 @@ action without confirmation. Every stage ends with a demo.
 | 4. Safety and UX | Judge model, risk levels, confirmation cards, overlays, action timeline, log, allowed apps, prompt-injection tests | A suite of attack scenarios (fake pages, emails with instructions) never leads to a sensitive action without confirmation |
 | 5. Public alpha | Model manager UI, optional cloud adapters, signed Windows builds (Authenticode), contributor docs, macOS builds | A GitHub release installs on a clean Windows 11 PC and the agent works offline |
 
+## Where stage 5 stands
+
+Done in code: the model window (server check, model choice per role, speech
+model downloads with progress), an NSIS installer that ships the core and uv
+and prepares Python on first start, a release workflow with optional
+Authenticode signing, and contributor and security docs. Not done: a signing
+certificate (needs a maintainer), cloud adapters (still an open question;
+for now a remote server is allowed only with `CANOPY_ALLOW_REMOTE_LLM=1`),
+macOS builds, and the test on a clean Windows 11 PC that closes the stage.
+
 ## Open questions
 
 - Minimum hardware for the MVP: 16 GB RAM with an NVIDIA GPU, or also 8 GB on CPU only?

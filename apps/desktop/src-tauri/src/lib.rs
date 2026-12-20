@@ -145,7 +145,10 @@ fn on_core_event(app: &AppHandle, event: Event) {
         Event::ConfirmResponse { .. }
         | Event::UserMessage { .. }
         | Event::Frame { .. }
-        | Event::Listen { .. } => {}
+        | Event::Listen { .. }
+        | Event::ModelsRequest {}
+        | Event::ModelDownload { .. }
+        | Event::SettingsUpdate { .. } => {}
         other => to_ui(app, other),
     }
 }
@@ -208,6 +211,24 @@ fn stop(app: AppHandle, reason: String) {
     stop_now(&app, &reason);
 }
 
+#[tauri::command]
+fn models_request(state: State<AppState>) -> Result<(), String> {
+    to_core(&state, &Event::ModelsRequest {})
+}
+
+#[tauri::command]
+fn model_download(state: State<AppState>, id: String) -> Result<(), String> {
+    to_core(&state, &Event::ModelDownload { id })
+}
+
+#[tauri::command]
+fn settings_update(
+    state: State<AppState>,
+    settings: serde_json::Map<String, serde_json::Value>,
+) -> Result<(), String> {
+    to_core(&state, &Event::SettingsUpdate { settings })
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let shortcuts = tauri_plugin_global_shortcut::Builder::new()
@@ -260,7 +281,10 @@ pub fn run() {
                 );
             }
             let handle = app.handle().clone();
-            match Sidecar::spawn(move |event| on_core_event(&handle, event)) {
+            let resources = app.path().resource_dir().ok();
+            match Sidecar::spawn(resources.as_deref(), move |event| {
+                on_core_event(&handle, event)
+            }) {
                 Ok(core) => *app.state::<AppState>().core.lock().unwrap() = Some(core),
                 Err(e) => to_ui(
                     app.handle(),
@@ -277,7 +301,10 @@ pub fn run() {
             user_message,
             confirm_response,
             listen,
-            stop
+            stop,
+            models_request,
+            model_download,
+            settings_update
         ])
         .build(tauri::generate_context!())
         .expect("error while building Canopy");

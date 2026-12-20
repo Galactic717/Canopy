@@ -56,7 +56,44 @@ export type AgentEvent =
   | { type: "action_request"; action: Action; risk: RiskLevel }
   | { type: "confirm_request"; action: Action; summary: string; why?: string; window?: string }
   | { type: "action_result"; action_id: string; ok: boolean; error?: string }
-  | { type: "stop"; reason: string };
+  | { type: "stop"; reason: string }
+  | ModelsEvent
+  | {
+      type: "model_progress";
+      id: string;
+      state: "downloading" | "ready" | "error";
+      done: number;
+      total: number;
+      message?: string;
+    };
+
+export interface RoleState {
+  selected: string;
+  recommended: string | null;
+  served: boolean;
+}
+
+export interface SpeechModel {
+  id: string;
+  role: "stt" | "tts";
+  languages: string[];
+  license: string;
+  size_mb: number | null;
+  recommended: boolean;
+  pinned: boolean;
+  state: "ready" | "missing" | "downloading";
+}
+
+export interface ModelsEvent {
+  type: "models";
+  profile: "small" | "standard" | "max";
+  hardware: { ram_gb: number; gpu_vram_gb: number };
+  server: { url: string; reachable: boolean; models: string[] };
+  roles: Record<"hands" | "talker" | "judge", RoleState>;
+  speech: SpeechModel[];
+}
+
+export type SettingKey = "base_url" | "hands_model" | "talker_model" | "judge_model";
 
 export interface Permissions {
   screen_recording: "granted" | "denied" | "unknown";

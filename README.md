@@ -4,9 +4,10 @@ An open-source, local-first computer-use agent you talk to by voice or text.
 It sees the screen, clicks and types for you, and asks before anything that
 sends, deletes, pays or publishes. Models run on your own machine by default.
 
-> **Status:** stage 1 code is in, stage 2 (voice) in progress. Windows 10/11 is
-> the main platform. Not yet tested on a real PC.
-> See [docs/roadmap.md](docs/roadmap.md).
+> **Status:** alpha. Stages 0 to 5 are in code and CI; Windows 10/11 is the
+> main platform. Not yet tested on a real PC.
+> See [docs/roadmap.md](docs/roadmap.md) and, to try it,
+> [docs/install-windows.md](docs/install-windows.md).
 
 ## How it fits together
 
@@ -56,7 +57,9 @@ cd core && uv sync && uv run pytest
 cd apps/desktop && pnpm install && pnpm tauri dev
 ```
 
-The agent talks to a local OpenAI-compatible server. Settings, all optional:
+The agent talks to a local OpenAI-compatible server. The app's **Моделі**
+window picks the server and the models and saves them in `settings.json` in
+the data folder. Environment variables, all optional, win over saved settings:
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -68,10 +71,12 @@ The agent talks to a local OpenAI-compatible server. Settings, all optional:
 | `CANOPY_JUDGE_MODEL` | `qwen3.5-2b` | Small model that may raise an action's risk level |
 | `CANOPY_JUDGE` | `on` | `off` leaves risk to the fixed rules |
 | `CANOPY_ALLOWED_APPS` | empty | Comma-separated window names the agent may act in, e.g. `edge,explorer` |
-| `CANOPY_DATA_DIR` | `%APPDATA%\Canopy` | Where the audit log is kept |
+| `CANOPY_DATA_DIR` | `%APPDATA%\Canopy` | Settings, speech models and the audit log |
+| `CANOPY_ALLOW_REMOTE_LLM` | unset | `1` allows a model server on another computer; screenshots go to it |
 
 Voice (optional): install the extra and download the speech models once
-(about 0.8 GB), then hold Ctrl+Alt+Space and speak.
+(about 0.8 GB) in the **Моделі** window or from the command line, then hold
+Ctrl+Alt+Space and speak.
 
 ```sh
 cd core && uv sync --extra voice
@@ -86,6 +91,12 @@ While the agent runs, pressing Esc twice stops it. On Windows the agent
 cannot control windows that run as administrator, because Windows blocks input
 from normal apps to elevated ones; that is intended. (On macOS the app asks for
 Screen Recording and Accessibility first.)
+
+## Contributing and security
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Please report security problems
+privately, as [SECURITY.md](SECURITY.md) explains. Releases:
+[docs/releasing.md](docs/releasing.md).
 
 ## License
 

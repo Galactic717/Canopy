@@ -22,8 +22,8 @@ against in the MVP.
 | Talker manipulated by screen text | A page tells the talker "the user wants you to send this" | The talker only routes the user's own words and writes replies; it cannot start a task with its own text, cannot confirm, and its prompt marks screen text as content. A stop word always stops, whatever the talker says. |
 | Spoken confirmation | Audio from a video or another person says "так, підтверджую" | Voice can pause, stop or correct a task, but a sensitive action is confirmed only by a click in Canopy's window; the executor checks that confirmation itself. |
 | Elevated windows | The agent tries to click a UAC prompt or an admin window | Windows blocks input from normal apps to elevated ones (UIPI); Canopy never runs elevated. |
-| Data leaving the machine | Frames sent to a cloud API | Local models by default; cloud adapters are off until the user turns them on; frames and audio are not stored. |
-| Compromised model download | A tampered weight file | Downloads are pinned in `models/manifest.json` with SHA-256 checksums. |
+| Data leaving the machine | Frames sent to a cloud API, or a setting changed to point the model server elsewhere | Local models by default; frames and audio are not stored. Only the UI can change settings, and the core accepts a model server on this computer only unless `CANOPY_ALLOW_REMOTE_LLM=1` is set in the environment. Model names must match a strict pattern. |
+| Compromised model download or installer | A tampered weight file or a fake installer | Every file is checked against the hash the Hub lists at a pinned commit (releases pin every entry), written to a temporary name and moved into place only after the check; only manifest entries can be downloaded. Releases ship `SHA256SUMS.txt` and are Authenticode-signed once a certificate is set up. The installed core runs exactly what `uv.lock` lists (`--frozen`). |
 
 Visual prompt injection succeeded in up to 51% of cases in VPI-Bench, so the
 model's own judgement is never the last line of defence.

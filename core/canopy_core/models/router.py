@@ -32,6 +32,7 @@ class ModelEntry:
     revision: str | None = None
     files: tuple[str, ...] = ()
     runtime: str | None = None
+    size_mb: int | None = None  # rough download size, shown in the app
 
     @property
     def repo(self) -> str:
@@ -55,6 +56,7 @@ def load_manifest(path: Path = DEFAULT_MANIFEST) -> list[ModelEntry]:
             revision=m.get("revision"),
             files=tuple(m.get("files", ())),
             runtime=m.get("runtime"),
+            size_mb=m.get("size_mb"),
         )
         for m in data["models"]
     ]

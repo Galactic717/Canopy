@@ -71,3 +71,47 @@ header {
 .why {
   opacity: 0.8;
 }
+.models {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.models h3 {
+  margin: 8px 0 0;
+  font-size: 1em;
+}
+.models label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.models p {
+  margin: 0;
+}
+.speech {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid #8884;
+  padding-top: 4px;
+}
+.muted {
+  opacity: 0.7;
+  font-size: 0.9em;
+}
+.ok {
+  color: #2e9d5b;
+}
+.warn {
+  color: #d08a00;
+}
+.badge {
+  margin-left: 6px;
+  font-size: 0.8em;
+  border: 1px solid #2e9d5b;
+  border-radius: 4px;
+  padding: 0 4px;
+}

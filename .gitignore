@@ -30,3 +30,7 @@ models/cache/
 # Local data
 *.log
 .env
+
+# Staged for the installer by scripts/stage_bundle.py
+apps/desktop/src-tauri/bundle/
+apps/desktop/src-tauri/binaries/

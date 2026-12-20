@@ -10,7 +10,7 @@ import json
 import os
 import urllib.error
 import urllib.request
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 DEFAULT_URL = "http://localhost:11434/v1"
@@ -30,17 +30,44 @@ class RuntimeConfig:
     timeout: float = 120.0
 
     @classmethod
-    def from_env(cls) -> RuntimeConfig:
-        coords = os.environ.get("CANOPY_HANDS_COORDS", cls.coords)
+    def from_env(cls, saved: dict[str, str] | None = None) -> RuntimeConfig:
+        """Defaults, then the app's saved settings, then environment variables."""
+        saved = saved or {}
+
+        def pick(key: str, env: str) -> str:
+            return os.environ.get(env, saved.get(key, getattr(cls, key)))
+
+        coords = pick("coords", "CANOPY_HANDS_COORDS")
         if coords not in ("pixel", "norm1", "norm1000"):
             coords = cls.coords
         return cls(
-            base_url=os.environ.get("CANOPY_LLM_URL", cls.base_url),
-            hands_model=os.environ.get("CANOPY_HANDS_MODEL", cls.hands_model),
-            talker_model=os.environ.get("CANOPY_TALKER_MODEL", cls.talker_model),
-            judge_model=os.environ.get("CANOPY_JUDGE_MODEL", cls.judge_model),
+            base_url=pick("base_url", "CANOPY_LLM_URL"),
+            hands_model=pick("hands_model", "CANOPY_HANDS_MODEL"),
+            talker_model=pick("talker_model", "CANOPY_TALKER_MODEL"),
+            judge_model=pick("judge_model", "CANOPY_JUDGE_MODEL"),
             coords=coords,
         )
+
+    def with_settings(self, values: dict[str, str]) -> RuntimeConfig:
+        return replace(self, **{k: v for k, v in values.items() if hasattr(self, k)})
+
+
+def served_models(base_url: str, timeout: float = 3.0) -> list[str] | None:
+    """Names the model server offers (GET /models), or None when it does not answer."""
+    try:
+        with urllib.request.urlopen(base_url.rstrip("/") + "/models", timeout=timeout) as r:
+            reply = json.load(r)
+    except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError):
+        return None
+    data = reply.get("data") if isinstance(reply, dict) else None
+    if not isinstance(data, list):
+        return None
+    return [m["id"] for m in data if isinstance(m, dict) and isinstance(m.get("id"), str)]
+
+
+def is_served(name: str, served: list[str]) -> bool:
+    """Ollama lists "name:latest" for a model pulled as "name"."""
+    return name in served or (":" not in name and name + ":latest" in served)
 
 
 class ChatClient:

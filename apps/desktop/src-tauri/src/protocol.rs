@@ -171,10 +171,33 @@ pub enum Event {
         #[serde(default)]
         total_ms: Option<u64>,
     },
+    ModelsRequest {},
+    /// What the model window shows; the shell passes it to the UI unread.
+    Models {
+        profile: String,
+        hardware: serde_json::Value,
+        server: serde_json::Value,
+        roles: serde_json::Value,
+        speech: serde_json::Value,
+    },
+    ModelDownload {
+        id: String,
+    },
+    ModelProgress {
+        id: String,
+        state: String,
+        done: u64,
+        total: u64,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        message: Option<String>,
+    },
+    SettingsUpdate {
+        settings: serde_json::Map<String, serde_json::Value>,
+    },
 }
 
 impl Event {
-    pub const TYPES: [&'static str; 15] = [
+    pub const TYPES: [&'static str; 20] = [
         "ready",
         "user_message",
         "frame_request",
@@ -190,6 +213,11 @@ impl Event {
         "transcript",
         "voice",
         "metrics",
+        "models_request",
+        "models",
+        "model_download",
+        "model_progress",
+        "settings_update",
     ];
 }
 
@@ -220,6 +248,19 @@ mod tests {
         let line = r#"{"type":"action_result","action_id":"a1","ok":false,"error":"no driver"}"#;
         let event: Event = serde_json::from_str(line).unwrap();
         assert_eq!(serde_json::to_string(&event).unwrap(), line);
+    }
+
+    #[test]
+    fn model_events_round_trip() {
+        for line in [
+            r#"{"type":"models_request"}"#,
+            r#"{"type":"model_download","id":"parakeet-tdt-0.6b-v3-int8"}"#,
+            r#"{"type":"model_progress","id":"x","state":"downloading","done":5,"total":10}"#,
+            r#"{"type":"settings_update","settings":{"hands_model":"holo-3.1-4b"}}"#,
+        ] {
+            let event: Event = serde_json::from_str(line).unwrap();
+            assert_eq!(serde_json::to_string(&event).unwrap(), line);
+        }
     }
 
     #[test]

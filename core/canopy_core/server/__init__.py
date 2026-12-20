@@ -13,12 +13,13 @@ import threading
 from collections.abc import Callable, Iterable
 from typing import IO, Any
 
-from canopy_core import __version__
+from canopy_core import __version__, settings
 from canopy_core.agent import Agent, Hands, ModelHands
 from canopy_core.agent.loop import describe
 from canopy_core.agent.talker import ModelTalker, RuleTalker, Talker
 from canopy_core.audit import AuditLog
 from canopy_core.models import Profile, choose_profile, detect_hardware
+from canopy_core.models.manager import ModelManager
 from canopy_core.paths import data_dir
 from canopy_core.runtime import ChatClient, RuntimeConfig
 from canopy_core.safety import PolicyEngine
@@ -41,12 +42,28 @@ EVENT_TYPES = frozenset(
         "transcript",
         "voice",
         "metrics",
+        "models_request",
+        "models",
+        "model_download",
+        "model_progress",
+        "settings_update",
     }
 )
 
 # What the shell may send to the core.
 INBOUND = frozenset(
-    {"user_message", "frame", "confirm_response", "action_result", "stop", "error", "listen"}
+    {
+        "user_message",
+        "frame",
+        "confirm_response",
+        "action_result",
+        "stop",
+        "error",
+        "listen",
+        "models_request",
+        "model_download",
+        "settings_update",
+    }
 )
 
 Event = dict[str, Any]
@@ -77,6 +94,9 @@ class Server:
         settle: float | None = None,
         talker: Talker | None = None,
         policy: PolicyEngine | None = None,
+        config: RuntimeConfig | None = None,
+        models: ModelManager | None = None,
+        parts: dict[str, Any] | None = None,
     ) -> None:
         self.profile = profile
         self._write = emit
@@ -84,6 +104,10 @@ class Server:
         self.generation = 0  # bumped by every stop, so a late route cannot restart a task
         self.spawn = spawn or (lambda fn: threading.Thread(target=fn, daemon=True).start())
         self.voice = None  # a VoiceLoop once voice is running
+        self.config = config or RuntimeConfig()
+        self.models = models
+        # The objects that talk to the model server, by role; settings changes reach them here.
+        self.parts = parts or {}
         kwargs = {} if settle is None else {"settle": settle}
         self.agent = Agent(hands, self.emit, policy=policy, audit=audit, spawn=spawn, **kwargs)
 
@@ -174,12 +198,53 @@ class Server:
             self.agent.stop()
         elif kind == "error":
             self.agent.on_frame_error(str(event.get("message", "")))
+        elif kind == "models_request":
+            self.send_models()
+        elif kind == "model_download":
+            if self.models is not None and isinstance(event.get("id"), str):
+                self.models.start_download(event["id"])
+        elif kind == "settings_update":
+            self.update_settings(event.get("settings"))
         elif kind == "listen":
             active = event.get("active") is True
             if active:
                 self.agent.pause()
             if self.voice is not None:
                 self.voice.set_held(active)
+
+    # Models and settings -----------------------------------------------------
+
+    def send_models(self) -> None:
+        """The model window's picture. Asking the model server can take seconds."""
+        if self.models is None:
+            self.emit({"type": "error", "message": "менеджер моделей недоступний"})
+            return
+        models, config = self.models, self.config
+        self.spawn(lambda: self.emit(models.snapshot(config)))
+
+    def update_settings(self, values: object) -> None:
+        if not isinstance(values, dict) or not values:
+            self.emit({"type": "error", "message": "settings_update needs settings"})
+            return
+        try:
+            saved = settings.save(values)
+        except (settings.SettingsError, OSError) as exc:
+            self.emit({"type": "error", "message": f"Налаштування не збережено: {exc}"})
+            return
+        self.apply(RuntimeConfig.from_env(saved))
+        self.send_models()
+
+    def apply(self, config: RuntimeConfig) -> None:
+        """Point the running hands, talker and judge at the new models and server."""
+        self.config = config
+        for role, part in self.parts.items():
+            if part is None:
+                continue
+            if hasattr(part, "model"):
+                part.model = getattr(config, f"{role}_model")
+            client = getattr(part, "client", None)
+            if client is not None and hasattr(client, "base_url"):
+                client.base_url = config.base_url.rstrip("/")
 
 
 def spoken(event: Event) -> str | None:
@@ -212,8 +277,9 @@ def main() -> None:
     # ANSI code page, which cannot carry Ukrainian text.
     for stream in (sys.stdin, sys.stdout, sys.stderr):
         stream.reconfigure(encoding="utf-8", errors="replace")
-    profile = choose_profile(detect_hardware())
-    config = RuntimeConfig.from_env()
+    hardware = detect_hardware()
+    profile = choose_profile(hardware)
+    config = RuntimeConfig.from_env(settings.load())
     hands = ModelHands(
         ChatClient(config.base_url, config.timeout),
         config.hands_model,
@@ -234,14 +300,44 @@ def main() -> None:
         judge = ModelJudge(ChatClient(config.base_url, 15.0), config.judge_model)
     allowed = tuple(os.environ.get("CANOPY_ALLOWED_APPS", "").split(","))
     policy = PolicyEngine(judge=judge, allowed_apps=allowed)
-    server = Server(profile, hands, Writer(sys.stdout), audit=audit, talker=talker, policy=policy)
+    from canopy_core.models.router import load_manifest
+    from canopy_core.paths import models_dir
+
+    writer = Writer(sys.stdout)
+    server = Server(
+        profile,
+        hands,
+        writer,
+        audit=audit,
+        talker=talker,
+        policy=policy,
+        config=config,
+        parts={
+            "hands": hands,
+            "talker": talker if isinstance(talker, ModelTalker) else None,
+            "judge": judge,
+        },
+    )
+
+    def voice_models_ready(_entry) -> None:
+        if server.voice is None:
+            start_voice(server, profile, quiet_if_missing=True)
+
+    server.models = ModelManager(
+        load_manifest(),
+        profile,
+        hardware,
+        models_dir(),
+        server.emit,
+        on_ready=voice_models_ready,
+    )
     server.emit(server.hello())
     start_voice(server, profile)
     for line in sys.stdin:
         server.handle_line(line)
 
 
-def start_voice(server: Server, profile: Profile) -> None:
+def start_voice(server: Server, profile: Profile, quiet_if_missing: bool = False) -> None:
     """Start the voice loop if it is wanted and its models are on disk."""
     mode = os.environ.get("CANOPY_VOICE", "ptt")
     if mode == "off":
@@ -256,12 +352,13 @@ def start_voice(server: Server, profile: Profile) -> None:
     root = models_dir()
     missing = [e.id for e in (stt, uk) if not is_complete(root, e)]
     if missing:
+        if quiet_if_missing:
+            return  # another download is still running
         server.emit(
             {
                 "type": "voice",
                 "state": "off",
-                "message": "Голосові моделі ще не завантажені. Виконайте в папці core: "
-                "uv run python -m canopy_core.models download",
+                "message": "Голосові моделі ще не завантажені. Завантажте їх у вікні «Моделі».",
             }
         )
         return

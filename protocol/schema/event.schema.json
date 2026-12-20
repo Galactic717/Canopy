@@ -359,6 +359,244 @@
         "step",
         "action_id"
       ]
+    },
+    {
+      "title": "models_request",
+      "description": "Client → core: send a `models` event describing the models and the model server.",
+      "properties": {
+        "type": {
+          "const": "models_request"
+        }
+      },
+      "required": [
+        "type"
+      ]
+    },
+    {
+      "title": "models",
+      "description": "Core → client: what the model window shows. Chat models (hands, talker, judge) run in the local model server; speech models are files Canopy downloads itself.",
+      "properties": {
+        "type": {
+          "const": "models"
+        },
+        "profile": {
+          "enum": [
+            "small",
+            "standard",
+            "max"
+          ]
+        },
+        "hardware": {
+          "type": "object",
+          "properties": {
+            "ram_gb": {
+              "type": "number"
+            },
+            "gpu_vram_gb": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "ram_gb",
+            "gpu_vram_gb"
+          ]
+        },
+        "server": {
+          "type": "object",
+          "properties": {
+            "url": {
+              "type": "string"
+            },
+            "reachable": {
+              "type": "boolean"
+            },
+            "models": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "url",
+            "reachable",
+            "models"
+          ]
+        },
+        "roles": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "selected": {
+                "type": "string"
+              },
+              "recommended": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "served": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "selected",
+              "served"
+            ]
+          }
+        },
+        "speech": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "role": {
+                "enum": [
+                  "stt",
+                  "tts"
+                ]
+              },
+              "languages": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "license": {
+                "type": "string"
+              },
+              "size_mb": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "recommended": {
+                "type": "boolean"
+              },
+              "pinned": {
+                "type": "boolean"
+              },
+              "state": {
+                "enum": [
+                  "ready",
+                  "missing",
+                  "downloading"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "role",
+              "state"
+            ]
+          }
+        }
+      },
+      "required": [
+        "type",
+        "profile",
+        "hardware",
+        "server",
+        "roles",
+        "speech"
+      ]
+    },
+    {
+      "title": "model_download",
+      "description": "Client → core: download one speech model from models/manifest.json.",
+      "properties": {
+        "type": {
+          "const": "model_download"
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id"
+      ]
+    },
+    {
+      "title": "model_progress",
+      "description": "Core → client: progress of a download started with model_download.",
+      "properties": {
+        "type": {
+          "const": "model_progress"
+        },
+        "id": {
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "downloading",
+            "ready",
+            "error"
+          ]
+        },
+        "done": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "state",
+        "done",
+        "total"
+      ]
+    },
+    {
+      "title": "settings_update",
+      "description": "Client → core: change saved settings. Keys: base_url (this computer only unless CANOPY_ALLOW_REMOTE_LLM=1), hands_model, talker_model, judge_model, coords. Environment variables still win.",
+      "properties": {
+        "type": {
+          "const": "settings_update"
+        },
+        "settings": {
+          "type": "object",
+          "properties": {
+            "base_url": {
+              "type": "string"
+            },
+            "hands_model": {
+              "type": "string"
+            },
+            "talker_model": {
+              "type": "string"
+            },
+            "judge_model": {
+              "type": "string"
+            },
+            "coords": {
+              "enum": [
+                "pixel",
+                "norm1",
+                "norm1000"
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "type",
+        "settings"
+      ]
     }
   ],
   "$defs": {

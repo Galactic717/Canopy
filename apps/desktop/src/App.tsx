@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { Models } from "./Models";
 import type { Action, AgentEvent, Permissions } from "./protocol";
 
 type Line = { who: "user" | "agent" | "system"; text: string };
@@ -45,7 +46,13 @@ const STOP_REASONS: Record<string, string> = {
 };
 
 export function App() {
-  const [lines, setLines] = useState<Line[]>([]);
+  const [lines, setLines] = useState<Line[]>([
+    {
+      who: "system",
+      text: "Запускаю ядро. Перший запуск після встановлення може тривати кілька хвилин: Canopy готує Python і пакети.",
+    },
+  ]);
+  const [showModels, setShowModels] = useState(false);
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState<Pending | null>(null);
   const [running, setRunning] = useState(false);
@@ -174,6 +181,9 @@ export function App() {
         <strong>Canopy</strong>
         <span className={running ? "dot on" : "dot"} aria-label={running ? "працює" : "очікує"} />
         {lastStep && <small className="timing">{lastStep}</small>}
+        <button onClick={() => setShowModels((v) => !v)} aria-pressed={showModels}>
+          Моделі
+        </button>
         <button className="stop" onClick={stop} disabled={!running}>
           Стоп
         </button>
@@ -189,7 +199,9 @@ export function App() {
         </section>
       )}
 
-      <section className="log" aria-live="polite">
+      {showModels && <Models onClose={() => setShowModels(false)} />}
+
+      <section className="log" aria-live="polite" hidden={showModels}>
         {lines.map((l, i) => (
           <p key={i} className={l.who}>
             {l.text}
