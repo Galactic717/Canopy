@@ -18,6 +18,23 @@ export function App() {
     if (!inTauri) return;
     const off = listen<AgentEvent>("agent-event", ({ payload }) => {
       switch (payload.type) {
+        case "ready":
+          setLines((l) => [
+            ...l,
+            { who: "system", text: `Ядро ${payload.version} готове, профіль ${payload.profile}` },
+          ]);
+          break;
+        case "error":
+          setLines((l) => [...l, { who: "system", text: `Помилка: ${payload.message}` }]);
+          break;
+        case "action_result":
+          if (!payload.ok) {
+            setLines((l) => [
+              ...l,
+              { who: "system", text: `Дію ${payload.action_id} не виконано: ${payload.error ?? ""}` },
+            ]);
+          }
+          break;
         case "agent_say":
           setLines((l) => [...l, { who: "agent", text: payload.text }]);
           break;
@@ -42,7 +59,13 @@ export function App() {
     setDraft("");
     setLines((l) => [...l, { who: "user", text }]);
     setRunning(true);
-    if (inTauri) await invoke("user_message", { text });
+    if (!inTauri) return;
+    try {
+      await invoke("user_message", { text });
+    } catch (e) {
+      setRunning(false);
+      setLines((l) => [...l, { who: "system", text: `Помилка: ${String(e)}` }]);
+    }
   }
 
   async function answer(approved: boolean) {

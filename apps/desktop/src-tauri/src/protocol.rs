@@ -79,11 +79,15 @@ pub enum RiskLevel {
     Forbidden,
 }
 
-/// Events the shell sends to the UI on the `agent-event` channel.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "snake_case")]
-pub enum AgentEvent {
-    AgentSay {
+/// One line of the protocol, in either direction (protocol/schema/event.schema.json).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
+pub enum Event {
+    Ready {
+        version: String,
+        profile: String,
+    },
+    UserMessage {
         text: String,
     },
     ActionRequest {
@@ -94,15 +98,39 @@ pub enum AgentEvent {
         action: Action,
         summary: String,
     },
+    ConfirmResponse {
+        action_id: String,
+        approved: bool,
+    },
     ActionResult {
         action_id: String,
         ok: bool,
-        #[serde(skip_serializing_if = "Option::is_none")]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
         error: Option<String>,
     },
     Stop {
         reason: String,
     },
+    AgentSay {
+        text: String,
+    },
+    Error {
+        message: String,
+    },
+}
+
+impl Event {
+    pub const TYPES: [&'static str; 9] = [
+        "ready",
+        "user_message",
+        "action_request",
+        "confirm_request",
+        "confirm_response",
+        "action_result",
+        "stop",
+        "agent_say",
+        "error",
+    ];
 }
 
 #[cfg(test)]
@@ -110,6 +138,29 @@ mod tests {
     use super::*;
 
     const SCHEMA: &str = include_str!("../../../../protocol/schema/action.schema.json");
+    const EVENTS: &str = include_str!("../../../../protocol/schema/event.schema.json");
+
+    #[test]
+    fn event_types_match_schema() {
+        let schema: serde_json::Value = serde_json::from_str(EVENTS).unwrap();
+        let mut from_schema: Vec<&str> = schema["oneOf"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v["title"].as_str().unwrap())
+            .collect();
+        let mut ours = Event::TYPES.to_vec();
+        from_schema.sort();
+        ours.sort();
+        assert_eq!(from_schema, ours);
+    }
+
+    #[test]
+    fn event_round_trip() {
+        let line = r#"{"type":"action_result","action_id":"a1","ok":false,"error":"no driver"}"#;
+        let event: Event = serde_json::from_str(line).unwrap();
+        assert_eq!(serde_json::to_string(&event).unwrap(), line);
+    }
 
     #[test]
     fn kinds_match_schema() {

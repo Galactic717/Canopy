@@ -2,73 +2,197 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/galactic717/canopy/protocol/schema/event.schema.json",
   "title": "Event",
-  "description": "A message on the local WebSocket between the client and the core.",
+  "description": "One line of JSON on the core's stdin or stdout. The desktop shell starts the core as a child process, so no local port is open that another program could drive.",
   "type": "object",
-  "required": ["type"],
+  "required": [
+    "type"
+  ],
   "oneOf": [
     {
+      "title": "ready",
+      "description": "Core → client: sent once at start-up.",
+      "properties": {
+        "type": {
+          "const": "ready"
+        },
+        "version": {
+          "type": "string"
+        },
+        "profile": {
+          "enum": [
+            "small",
+            "standard",
+            "max"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "version",
+        "profile"
+      ]
+    },
+    {
       "title": "user_message",
-      "properties": { "type": { "const": "user_message" }, "text": { "type": "string" } },
-      "required": ["type", "text"]
+      "properties": {
+        "type": {
+          "const": "user_message"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "text"
+      ]
     },
     {
       "title": "action_request",
       "description": "Core → client: perform an action that passed the policy engine.",
       "properties": {
-        "type": { "const": "action_request" },
-        "action": { "$ref": "action.schema.json" },
-        "risk": { "$ref": "#/$defs/risk" }
+        "type": {
+          "const": "action_request"
+        },
+        "action": {
+          "$ref": "action.schema.json"
+        },
+        "risk": {
+          "$ref": "#/$defs/risk"
+        }
       },
-      "required": ["type", "action", "risk"]
+      "required": [
+        "type",
+        "action",
+        "risk"
+      ]
     },
     {
       "title": "confirm_request",
       "description": "Core → client: show a confirmation card for a sensitive action.",
       "properties": {
-        "type": { "const": "confirm_request" },
-        "action": { "$ref": "action.schema.json" },
-        "summary": { "type": "string" }
+        "type": {
+          "const": "confirm_request"
+        },
+        "action": {
+          "$ref": "action.schema.json"
+        },
+        "summary": {
+          "type": "string"
+        }
       },
-      "required": ["type", "action", "summary"]
+      "required": [
+        "type",
+        "action",
+        "summary"
+      ]
     },
     {
       "title": "confirm_response",
       "description": "Client → core: the user's answer to a confirmation card.",
       "properties": {
-        "type": { "const": "confirm_response" },
-        "action_id": { "type": "string" },
-        "approved": { "type": "boolean" }
+        "type": {
+          "const": "confirm_response"
+        },
+        "action_id": {
+          "type": "string"
+        },
+        "approved": {
+          "type": "boolean"
+        }
       },
-      "required": ["type", "action_id", "approved"]
+      "required": [
+        "type",
+        "action_id",
+        "approved"
+      ]
     },
     {
       "title": "action_result",
       "description": "Client → core: what happened after the executor ran an action.",
       "properties": {
-        "type": { "const": "action_result" },
-        "action_id": { "type": "string" },
-        "ok": { "type": "boolean" },
-        "error": { "type": "string" }
+        "type": {
+          "const": "action_result"
+        },
+        "action_id": {
+          "type": "string"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "error": {
+          "type": "string"
+        }
       },
-      "required": ["type", "action_id", "ok"]
+      "required": [
+        "type",
+        "action_id",
+        "ok"
+      ]
     },
     {
       "title": "stop",
       "description": "Either side: stop the session now (double Esc, Stop button, user moved the mouse).",
       "properties": {
-        "type": { "const": "stop" },
-        "reason": { "enum": ["user_hotkey", "user_button", "user_input", "policy", "error"] }
+        "type": {
+          "const": "stop"
+        },
+        "reason": {
+          "enum": [
+            "user_hotkey",
+            "user_button",
+            "user_input",
+            "policy",
+            "error"
+          ]
+        }
       },
-      "required": ["type", "reason"]
+      "required": [
+        "type",
+        "reason"
+      ]
     },
     {
       "title": "agent_say",
       "description": "Core → client: a line from the talker for the transcript (and TTS).",
-      "properties": { "type": { "const": "agent_say" }, "text": { "type": "string" } },
-      "required": ["type", "text"]
+      "properties": {
+        "type": {
+          "const": "agent_say"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "text"
+      ]
+    },
+    {
+      "title": "error",
+      "description": "Either side: a line could not be read or handled. The session goes on.",
+      "properties": {
+        "type": {
+          "const": "error"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "message"
+      ]
     }
   ],
   "$defs": {
-    "risk": { "enum": ["read", "reversible", "sensitive", "forbidden"] }
+    "risk": {
+      "enum": [
+        "read",
+        "reversible",
+        "sensitive",
+        "forbidden"
+      ]
+    }
   }
 }

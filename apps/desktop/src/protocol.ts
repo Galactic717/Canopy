@@ -37,8 +37,11 @@ export interface Action {
   reason?: string;
 }
 
+// Events the shell forwards to the UI on the "agent-event" channel.
 export type AgentEvent =
+  | { type: "ready"; version: string; profile: "small" | "standard" | "max" }
   | { type: "agent_say"; text: string }
+  | { type: "error"; message: string }
   | { type: "action_request"; action: Action; risk: RiskLevel }
   | { type: "confirm_request"; action: Action; summary: string }
   | { type: "action_result"; action_id: string; ok: boolean; error?: string }

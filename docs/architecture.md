@@ -13,6 +13,15 @@ mouse or keyboard.
 └──────────────────────────────────────┘   └───────────────────────────────┘   └────────────────────────┘
 ```
 
+## How the client and the core talk
+
+The client starts the core as a child process and they exchange one JSON event
+per line on the core's stdin and stdout (`protocol/schema/event.schema.json`).
+The core logs to stderr only. No local port is opened, so another program on
+the machine cannot send the core a task or answer a confirmation. The client
+also ignores any `confirm_response` that comes from the core: only its own UI
+can confirm. Audio frames will use a separate local channel in stage 2.
+
 ## Voice and text loop
 
 1. Microphone audio goes through Silero VAD and a smart-turn model that detect
