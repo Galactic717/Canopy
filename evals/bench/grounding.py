@@ -11,8 +11,8 @@ Dataset: a JSONL file, one sample per line:
 bbox is in the image's own pixels; image paths are relative to the JSONL file.
 
 Example:
-    python3 grounding.py samples.jsonl --model holo-3.1-9b \\
-        --base-url http://localhost:11434/v1 --coords pixel --out results.json
+    python3 grounding.py samples.jsonl --model hf.co/prithivMLmods/Holo-3.1-9B-GGUF \\
+        --base-url http://localhost:11434/v1 --coords norm1000 --out results.json
 """
 
 from __future__ import annotations
@@ -108,6 +108,7 @@ def ask(base_url: str, model: str, image: bytes, instruction: str, timeout: floa
     body = {
         "model": model,
         "temperature": 0,
+        "reasoning_effort": "none",  # no thinking out loud, as in the core
         "max_tokens": 64,
         "messages": [
             {

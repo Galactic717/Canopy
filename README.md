@@ -64,11 +64,11 @@ the data folder. Environment variables, all optional, win over saved settings:
 | Variable | Default | Meaning |
 |---|---|---|
 | `CANOPY_LLM_URL` | `http://localhost:11434/v1` | Local model server (Ollama shown) |
-| `CANOPY_HANDS_MODEL` | `holo-3.1-9b` | Model name as the server knows it |
-| `CANOPY_HANDS_COORDS` | `pixel` | How the model reports points: `pixel`, `norm1` or `norm1000` |
-| `CANOPY_TALKER_MODEL` | `qwen3.5-9b` | General model that routes messages and answers questions |
+| `CANOPY_HANDS_MODEL` | the profile's pick, e.g. `hf.co/prithivMLmods/Holo-3.1-9B-GGUF` | Model name as the server knows it (`ollama pull` that name) |
+| `CANOPY_HANDS_COORDS` | the model's format from the manifest, `norm1000` for Holo | How the model reports points: `pixel`, `norm1` or `norm1000` |
+| `CANOPY_TALKER_MODEL` | the profile's pick, e.g. `qwen3.5:9b` | General model that routes messages and answers questions |
 | `CANOPY_TALKER` | `on` | `off` routes messages by fixed rules only |
-| `CANOPY_JUDGE_MODEL` | `qwen3.5-2b` | Small model that may raise an action's risk level |
+| `CANOPY_JUDGE_MODEL` | the profile's pick, e.g. `qwen3.5:2b` | Small model that may raise an action's risk level |
 | `CANOPY_JUDGE` | `on` | `off` leaves risk to the fixed rules |
 | `CANOPY_ALLOWED_APPS` | empty | Comma-separated window names the agent may act in, e.g. `edge,explorer` |
 | `CANOPY_DATA_DIR` | `%APPDATA%\Canopy` | Settings, speech models and the audit log |
@@ -84,6 +84,9 @@ uv run python -m canopy_core.models download
 ```
 
 `CANOPY_VOICE` picks the mode: `ptt` (default, push to talk), `always` or `off`.
+In `always` mode speech can stop, pause or ask at any time, but a new task or a
+change to the running one needs Ctrl+Alt+Space held, because the microphone
+also hears speakers.
 Speech models are pinned to a Hub commit in `models/manifest.json`, and every
 file is checked against the hash the Hub lists. `CANOPY_DEV=1` allows entries
 without a pinned revision while you try a new model.

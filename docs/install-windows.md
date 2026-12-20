@@ -11,12 +11,16 @@ shows which profile your PC gets and which names it expects):
 
 | Profile | When | Hands | Talker | Judge |
 |---|---|---|---|---|
-| small | under 12 GB of GPU memory | holo-3.1-4b | qwen3.5-4b | qwen3.5-2b |
-| standard | 12 GB of GPU memory and 16 GB RAM | holo-3.1-9b | qwen3.5-9b | qwen3.5-2b |
-| max | 24 GB of GPU memory | holo-3.1-35b-a3b | qwen3.8-27b | qwen3.5-4b |
+| small | under 12 GB of GPU memory | `hf.co/prithivMLmods/Holo-3.1-4B-GGUF` | `qwen3.5:4b` | `qwen3.5:2b` |
+| standard | 12 GB of GPU memory and 16 GB RAM | `hf.co/prithivMLmods/Holo-3.1-9B-GGUF` | `qwen3.5:9b` | `qwen3.5:2b` |
+| max | 24 GB of GPU memory | `hf.co/Hcompany/Holo4-35B-A3B-GGUF` | `qwen3.8:27b` | `qwen3.5:4b` |
 
-The names must match what your server lists. If yours differ (for example
-`qwen3.5:9b`), pick them in the **Моделі** window instead of renaming.
+Pull each with `ollama pull <name>`. The Holo-3.1 4B and 9B files are a
+community conversion of H Company's weights (H Company publishes its own GGUF
+only for the 35B models); the max profile's Holo4 file is H Company's own.
+If you use other names, pick them in the **Моделі** window. Ollama keeps only
+the models that fit in memory loaded, so on the max profile the talker may be
+swapped in and out; a smaller talker such as `qwen3.5:9b` avoids that.
 
 ## 2. The installer
 

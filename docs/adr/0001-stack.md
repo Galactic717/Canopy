@@ -11,6 +11,14 @@ Skydive runs only on a cloud model and sends screen video to the cloud. Canopy's
 main difference is that it runs on **local models by default**, keeps frames and
 audio on the machine, and supports Ukrainian and English from day one.
 
+Update 2026-12-20: Skydive reached Windows on 2026-12-18 in the ChatGPT desktop
+app, free for an hour a week until 2027-01-02 and then on paid plans only.
+Reviews in the first week pointed at gaps Canopy addresses by design: no way
+to keep chosen apps out of its view (Canopy: `CANOPY_ALLOWED_APPS`, local
+frames), actions that published edits before the user reviewed them (Canopy:
+a click confirms every send or publish), and a demonstrated audio injection
+over a video call (Canopy: push-to-talk by default, see the threat model).
+
 Two stacks were compared:
 
 - **A.** Tauri 2 (Rust) desktop shell + Python agent core on Pipecat, local models
