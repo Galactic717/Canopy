@@ -53,3 +53,8 @@ cd core && uv sync && uv run pytest
 # Desktop app
 cd apps/desktop && pnpm install && pnpm tauri dev
 ```
+
+## License
+
+Apache-2.0, see [LICENSE](LICENSE). Model weights are downloaded separately
+and keep their own licenses, listed in `models/manifest.json`.

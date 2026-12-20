@@ -54,3 +54,5 @@ manifest (`models/manifest.json`) with checksums.
 - Packaging the Python sidecar and signing it is extra work in stage 5.
 - The protocol between core and client is defined in JSON Schema so either side
   can be rewritten later without breaking the other.
+- The repository is Apache-2.0 (decided 2026-12-20). Models with
+  non-commercial licenses are never loaded by default.

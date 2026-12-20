@@ -4,6 +4,7 @@ version = "0.0.1"
 edition = "2021"
 rust-version = "1.80"
 description = "Canopy desktop shell: overlay UI, screen capture, input and the action executor"
+license = "Apache-2.0"
 publish = false
 
 [lib]

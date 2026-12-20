@@ -3,6 +3,7 @@ name = "canopy-core"
 version = "0.0.1"
 description = "Agent core of Canopy: a local-first, real-time voice and text computer-use agent"
 readme = "README.md"
+license = "Apache-2.0"
 requires-python = ">=3.12"
 dependencies = []
 
