@@ -57,10 +57,12 @@ class ModelManager:
     # The snapshot -----------------------------------------------------------
 
     def _recommended(self, role: Role, language: str | None = None) -> str | None:
+        """The profile's pick: its server name for chat models, its id for speech."""
         try:
-            return self.router.pick(role, language).id
+            entry = self.router.pick(role, language)
         except LookupError:
             return None
+        return entry.pull or entry.id
 
     def snapshot(self, config: RuntimeConfig) -> Event:
         served = self._served(config.base_url)

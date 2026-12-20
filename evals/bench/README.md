@@ -20,8 +20,8 @@ OpenAI-compatible server.
 
    ```sh
    python3 evals/bench/grounding.py data/samples.jsonl \
-     --model holo-3.1-9b --base-url http://localhost:11434/v1 \
-     --coords pixel --profile standard --out results/holo-3.1-9b.json
+     --model hf.co/prithivMLmods/Holo-3.1-9B-GGUF --base-url http://localhost:11434/v1 \
+     --coords norm1000 --profile standard --out results/holo-3.1-9b.json
    ```
 
 `--coords` says how the model reports points: `pixel` (image pixels), `norm1`

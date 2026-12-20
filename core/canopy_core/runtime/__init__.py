@@ -10,6 +10,7 @@ import json
 import os
 import urllib.error
 import urllib.request
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -23,26 +24,37 @@ class ModelServerError(Exception):
 @dataclass(frozen=True)
 class RuntimeConfig:
     base_url: str = DEFAULT_URL
-    hands_model: str = "holo-3.1-9b"
-    talker_model: str = "qwen3.5-9b"
-    judge_model: str = "qwen3.5-2b"
-    coords: str = "pixel"  # pixel | norm1 | norm1000
+    hands_model: str = "hf.co/prithivMLmods/Holo-3.1-9B-GGUF"
+    talker_model: str = "qwen3.5:9b"
+    judge_model: str = "qwen3.5:2b"
+    coords: str = "norm1000"  # pixel | norm1 | norm1000; Holo and Qwen models use norm1000
     timeout: float = 120.0
 
     @classmethod
-    def from_env(cls, saved: dict[str, str] | None = None) -> RuntimeConfig:
-        """Defaults, then the app's saved settings, then environment variables."""
-        saved = saved or {}
+    def from_env(
+        cls,
+        saved: dict[str, str] | None = None,
+        defaults: dict[str, str] | None = None,
+        coords_for: Callable[[str], str | None] | None = None,
+    ) -> RuntimeConfig:
+        """Built-in values, then the profile's defaults, then the app's saved
+        settings, then environment variables. Unless set explicitly, the point
+        format follows the chosen hands model (`coords_for`)."""
+        saved, defaults = saved or {}, defaults or {}
 
         def pick(key: str, env: str) -> str:
-            return os.environ.get(env, saved.get(key, getattr(cls, key)))
+            return os.environ.get(env, saved.get(key, defaults.get(key, getattr(cls, key))))
 
-        coords = pick("coords", "CANOPY_HANDS_COORDS")
+        hands_model = pick("hands_model", "CANOPY_HANDS_MODEL")
+        coords = os.environ.get("CANOPY_HANDS_COORDS") or saved.get("coords")
+        if not coords and coords_for is not None:
+            coords = coords_for(hands_model)
+        coords = coords or defaults.get("coords") or cls.coords
         if coords not in ("pixel", "norm1", "norm1000"):
             coords = cls.coords
         return cls(
             base_url=pick("base_url", "CANOPY_LLM_URL"),
-            hands_model=pick("hands_model", "CANOPY_HANDS_MODEL"),
+            hands_model=hands_model,
             talker_model=pick("talker_model", "CANOPY_TALKER_MODEL"),
             judge_model=pick("judge_model", "CANOPY_JUDGE_MODEL"),
             coords=coords,
@@ -87,6 +99,10 @@ class ChatClient:
             "messages": messages,
             "max_tokens": max_tokens,
             "temperature": temperature,
+            # Qwen-based models think out loud by default, which costs seconds per
+            # step and can use up max_tokens before the answer. Ollama and vLLM
+            # read this field; servers that do not know it ignore it.
+            "reasoning_effort": "none",
         }
         request = urllib.request.Request(
             self.base_url + "/chat/completions",
@@ -101,6 +117,19 @@ class ChatClient:
         except json.JSONDecodeError as exc:
             raise ModelServerError("the model server sent something that is not JSON") from exc
         try:
-            return reply["choices"][0]["message"]["content"] or ""
+            content = reply["choices"][0]["message"]["content"] or ""
         except (KeyError, IndexError, TypeError) as exc:
             raise ModelServerError("the model server sent an unexpected answer") from exc
+        return strip_thinking(content)
+
+
+def strip_thinking(text: str) -> str:
+    """Drop a <think>...</think> block that some servers leave in the answer."""
+    start = text.find("<think>")
+    if start == -1:
+        end = text.find("</think>")  # the opening tag was in the prompt template
+        return text[end + len("</think>") :].lstrip() if end != -1 else text
+    end = text.find("</think>", start)
+    if end == -1:
+        return text[:start].rstrip()  # cut off mid-thought: nothing usable after it
+    return (text[:start] + text[end + len("</think>") :]).strip()

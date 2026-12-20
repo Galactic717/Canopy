@@ -30,6 +30,12 @@ macOS builds, and the test on a clean Windows 11 PC that closes the stage.
 
 ## Decisions
 
+- 2026-12-20: H Company's Holo4-35B-A3B (Apache-2.0, official Q4 GGUF) takes
+  the max profile; Holo-3.1-35B-A3B stays as the alternative. Holo4-27B is
+  left out because its weights are CC-BY-NC-4.0. Default model names are now
+  the names Ollama pulls (`qwen3.5:9b`, `hf.co/...`), and the point format
+  follows the model (Holo reports 0 to 1000, not pixels).
+
 - 2026-12-20: Windows 10/11 is the main platform. macOS and Linux code stays
   where it costs nothing extra (capture and input crates are cross-platform),
   but the MVP is built, tested and released for Windows first.

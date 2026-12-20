@@ -29,7 +29,8 @@ def make(tmp_path, fetch=None, served=None, events=None, on_ready=None):
         spawn=lambda fn: fn(),
         on_ready=on_ready,
         fetch=fetch or fake_fetch,
-        served=served or (lambda url: ["holo-3.1-9b:latest", "qwen3.5-2b"]),
+        served=served
+        or (lambda url: ["hf.co/prithivMLmods/Holo-3.1-9B-GGUF:latest", "qwen3.5:2b"]),
     )
 
 
@@ -38,10 +39,11 @@ def test_snapshot_shows_roles_and_speech(tmp_path):
     assert snap["type"] == "models"
     assert snap["server"]["reachable"] is True
     assert snap["roles"]["hands"] == {
-        "selected": "holo-3.1-9b",
-        "recommended": "holo-3.1-9b",
+        "selected": "hf.co/prithivMLmods/Holo-3.1-9B-GGUF",
+        "recommended": "hf.co/prithivMLmods/Holo-3.1-9B-GGUF",
         "served": True,
     }
+    assert snap["roles"]["judge"]["served"] is True
     assert snap["roles"]["talker"]["served"] is False
     stt = next(s for s in snap["speech"] if s["role"] == "stt")
     assert stt["state"] == "missing" and stt["recommended"] and stt["size_mb"] == 672
@@ -147,3 +149,32 @@ def test_models_request_goes_through_the_writer(tmp_path):
     )
     server.handle_line('{"type":"models_request"}')
     assert json.loads(buf.getvalue())["type"] == "models"
+
+
+def test_choosing_another_hands_model_brings_its_point_format(tmp_path, monkeypatch):
+    from canopy_core.models.router import ModelRouter
+
+    monkeypatch.setenv("CANOPY_DATA_DIR", str(tmp_path))
+    for var in ("CANOPY_HANDS_MODEL", "CANOPY_HANDS_COORDS"):
+        monkeypatch.delenv(var, raising=False)
+    router = ModelRouter(load_manifest(), Profile.MAX)
+    hands = Part()
+    hands.coords = "pixel"
+    server = Server(
+        Profile.MAX,
+        None,
+        [].append,
+        spawn=lambda fn: fn(),
+        parts={"hands": hands},
+        build_config=lambda saved: RuntimeConfig.from_env(
+            saved, router.defaults(), router.coords_for
+        ),
+    )
+    server.handle(
+        {
+            "type": "settings_update",
+            "settings": {"hands_model": "hf.co/Hcompany/Holo4-35B-A3B-GGUF"},
+        }
+    )
+    assert hands.model == "hf.co/Hcompany/Holo4-35B-A3B-GGUF"
+    assert hands.coords == "norm1000"

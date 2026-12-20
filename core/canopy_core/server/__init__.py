@@ -10,6 +10,7 @@ import json
 import os
 import sys
 import threading
+import time
 from collections.abc import Callable, Iterable
 from typing import IO, Any
 
@@ -97,6 +98,7 @@ class Server:
         config: RuntimeConfig | None = None,
         models: ModelManager | None = None,
         parts: dict[str, Any] | None = None,
+        build_config: Callable[[dict[str, str]], RuntimeConfig] | None = None,
     ) -> None:
         self.profile = profile
         self._write = emit
@@ -104,10 +106,14 @@ class Server:
         self.generation = 0  # bumped by every stop, so a late route cannot restart a task
         self.spawn = spawn or (lambda fn: threading.Thread(target=fn, daemon=True).start())
         self.voice = None  # a VoiceLoop once voice is running
+        self.held = False  # push-to-talk is down
+        self.released_at = float("-inf")  # when push-to-talk last came up
         self.config = config or RuntimeConfig()
         self.models = models
         # The objects that talk to the model server, by role; settings changes reach them here.
         self.parts = parts or {}
+        # Saved settings -> the config in effect (profile defaults and env included).
+        self.build_config = build_config or RuntimeConfig.from_env
         kwargs = {} if settle is None else {"settle": settle}
         self.agent = Agent(hands, self.emit, policy=policy, audit=audit, spawn=spawn, **kwargs)
 
@@ -120,20 +126,36 @@ class Server:
 
     # Voice -------------------------------------------------------------------
 
+    # A turn often ends a moment after the key comes up.
+    PTT_GRACE = 5.0
+
+    def heard_with_push_to_talk(self) -> bool:
+        """Whether speech can be trusted to come from the user at the keyboard.
+
+        In always-on mode the microphone also hears speakers: a video call or a
+        video can play "open this page" (shown against a commercial agent in
+        December 2026). Such speech may stop, pause or ask, but it starts no
+        task and changes no running one unless push-to-talk is held.
+        """
+        mode = getattr(self.voice, "mode", "ptt")
+        if mode != "always":
+            return True  # the microphone is open only while the key is held
+        return self.held or time.monotonic() - self.released_at < self.PTT_GRACE
+
     def on_utterance(self, text: str) -> None:
         """A whole spoken turn from the voice loop."""
         self.emit({"type": "transcript", "text": text})
-        self.user_text(text, spoken=True)
+        self.user_text(text, spoken=True, trusted=self.heard_with_push_to_talk())
 
-    def user_text(self, text: str, spoken: bool = False) -> None:
+    def user_text(self, text: str, spoken: bool = False, trusted: bool = True) -> None:
         """Route what the user said or typed. A model talker runs off the reading thread."""
         state, generation = self.agent.state(), self.generation
         if isinstance(self.talker, RuleTalker):
-            self._route(text, state, spoken, generation)
+            self._route(text, state, spoken, generation, trusted)
         else:
-            self.spawn(lambda: self._route(text, state, spoken, generation))
+            self.spawn(lambda: self._route(text, state, spoken, generation, trusted))
 
-    def _route(self, text: str, state, spoken: bool, generation: int) -> None:
+    def _route(self, text: str, state, spoken: bool, generation: int, trusted: bool = True) -> None:
         route = self.talker.route(text, state)
         if generation != self.generation:
             return  # the user stopped everything while the talker was thinking
@@ -147,6 +169,16 @@ class Server:
                 self.emit({"type": "agent_say", "text": route.reply})
             if spoken:
                 agent.resume()  # talking paused the hands; a question does not stop them
+        elif not trusted:
+            self.emit(
+                {
+                    "type": "agent_say",
+                    "text": "Я чую завдання, але без кнопки не виконую його: це міг бути звук "
+                    "з динаміків. Утримуйте Ctrl+Alt+Space і повторіть або напишіть.",
+                }
+            )
+            if agent.busy:
+                agent.resume()
         elif route.kind == "correction" and agent.busy:
             agent.add_instruction(text)
         elif agent.busy:
@@ -207,6 +239,9 @@ class Server:
             self.update_settings(event.get("settings"))
         elif kind == "listen":
             active = event.get("active") is True
+            if self.held and not active:
+                self.released_at = time.monotonic()
+            self.held = active
             if active:
                 self.agent.pause()
             if self.voice is not None:
@@ -231,7 +266,7 @@ class Server:
         except (settings.SettingsError, OSError) as exc:
             self.emit({"type": "error", "message": f"Налаштування не збережено: {exc}"})
             return
-        self.apply(RuntimeConfig.from_env(saved))
+        self.apply(self.build_config(saved))
         self.send_models()
 
     def apply(self, config: RuntimeConfig) -> None:
@@ -242,6 +277,8 @@ class Server:
                 continue
             if hasattr(part, "model"):
                 part.model = getattr(config, f"{role}_model")
+            if role == "hands" and hasattr(part, "coords"):
+                part.coords = config.coords
             client = getattr(part, "client", None)
             if client is not None and hasattr(client, "base_url"):
                 client.base_url = config.base_url.rstrip("/")
@@ -277,9 +314,17 @@ def main() -> None:
     # ANSI code page, which cannot carry Ukrainian text.
     for stream in (sys.stdin, sys.stdout, sys.stderr):
         stream.reconfigure(encoding="utf-8", errors="replace")
+    from canopy_core.models.router import ModelRouter, load_manifest
+
     hardware = detect_hardware()
     profile = choose_profile(hardware)
-    config = RuntimeConfig.from_env(settings.load())
+    manifest = load_manifest()
+    router = ModelRouter(manifest, profile)
+
+    def build_config(saved: dict[str, str]) -> RuntimeConfig:
+        return RuntimeConfig.from_env(saved, router.defaults(), router.coords_for)
+
+    config = build_config(settings.load())
     hands = ModelHands(
         ChatClient(config.base_url, config.timeout),
         config.hands_model,
@@ -300,7 +345,6 @@ def main() -> None:
         judge = ModelJudge(ChatClient(config.base_url, 15.0), config.judge_model)
     allowed = tuple(os.environ.get("CANOPY_ALLOWED_APPS", "").split(","))
     policy = PolicyEngine(judge=judge, allowed_apps=allowed)
-    from canopy_core.models.router import load_manifest
     from canopy_core.paths import models_dir
 
     writer = Writer(sys.stdout)
@@ -312,6 +356,7 @@ def main() -> None:
         talker=talker,
         policy=policy,
         config=config,
+        build_config=build_config,
         parts={
             "hands": hands,
             "talker": talker if isinstance(talker, ModelTalker) else None,
@@ -324,7 +369,7 @@ def main() -> None:
             start_voice(server, profile, quiet_if_missing=True)
 
     server.models = ModelManager(
-        load_manifest(),
+        manifest,
         profile,
         hardware,
         models_dir(),

@@ -33,6 +33,8 @@ class ModelEntry:
     files: tuple[str, ...] = ()
     runtime: str | None = None
     size_mb: int | None = None  # rough download size, shown in the app
+    pull: str | None = None  # the name to pull and select in the model server (Ollama)
+    coords: str | None = None  # how a hands model reports points
 
     @property
     def repo(self) -> str:
@@ -57,6 +59,8 @@ def load_manifest(path: Path = DEFAULT_MANIFEST) -> list[ModelEntry]:
             files=tuple(m.get("files", ())),
             runtime=m.get("runtime"),
             size_mb=m.get("size_mb"),
+            pull=m.get("pull"),
+            coords=m.get("coords"),
         )
         for m in data["models"]
     ]
@@ -86,3 +90,24 @@ class ModelRouter:
             raise LookupError(f"no {role} model for profile {self.profile}")
         candidates.sort(key=lambda e: e.alternative)
         return candidates[0]
+
+    def defaults(self) -> dict[str, str]:
+        """Model names and point format to use when nothing is set: the profile's picks."""
+        out: dict[str, str] = {}
+        for role in (Role.HANDS, Role.TALKER, Role.JUDGE):
+            try:
+                entry = self.pick(role)
+            except LookupError:
+                continue
+            out[f"{role.value}_model"] = entry.pull or entry.id
+            if role == Role.HANDS and entry.coords:
+                out["coords"] = entry.coords
+        return out
+
+    def coords_for(self, name: str) -> str | None:
+        """The point format of a hands model, by its server name or manifest id."""
+        base = name.removesuffix(":latest")
+        for e in self._entries:
+            if e.role == Role.HANDS and base in (e.id, e.pull):
+                return e.coords
+        return None
