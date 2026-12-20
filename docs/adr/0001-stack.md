@@ -35,8 +35,8 @@ We use **stack A**.
 | "Hands" (GUI) model | Holo-3.1 4B/9B, Holo3-35B-A3B or GUI-Owl-1.5-8B, chosen by hardware profile |
 | "Talker" model | Qwen3.5 / Qwen3.8 family |
 | Judge model | Small local LLM plus fixed rules in code |
-| Speech-to-text | NVIDIA Parakeet TDT 0.6B v3 (covers Ukrainian), faster-whisper as fallback |
-| Text-to-speech | Piper (uk_UA voices), Kokoro for English |
+| Speech-to-text | NVIDIA Parakeet TDT 0.6B v3 (covers Ukrainian) through sherpa-onnx |
+| Text-to-speech | Piper voices (uk_UA, en_US) through sherpa-onnx; Piper's own runtime is GPL-3.0 and is not used |
 | Cloud models | Optional adapters (Claude, OpenAI, Gemini), **off by default** |
 | Packaging | Python core as a Tauri sidecar, Authenticode-signed installer on Windows |
 

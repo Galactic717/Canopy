@@ -59,4 +59,62 @@ def test_runs_as_a_module(tmp_path):
         env={**os.environ, "CANOPY_DATA_DIR": str(tmp_path)},
     )
     types = [json.loads(line)["type"] for line in proc.stdout.splitlines()]
-    assert types == ["ready"]
+    # No voice models in a fresh data dir: voice reports itself off.
+    assert types == ["ready", "voice"]
+
+
+class FakeVoice:
+    def __init__(self):
+        self.said, self.held = [], []
+
+    def speak(self, text):
+        self.said.append(text)
+
+    def set_held(self, held):
+        self.held.append(held)
+
+
+def make_server():
+    out = io.StringIO()
+    server = Server(Profile.STANDARD, DoneHands(), Writer(out), spawn=lambda fn: fn(), settle=0)
+    server.voice = FakeVoice()
+    return server, out
+
+
+def test_spoken_goal_starts_a_task_and_is_shown():
+    server, out = make_server()
+    server.on_utterance("Відкрий Edge")
+    events = [json.loads(line) for line in out.getvalue().splitlines()]
+    assert events[0] == {"type": "transcript", "text": "Відкрий Edge"}
+    assert events[1]["type"] == "frame_request"
+
+
+def test_agent_lines_are_spoken():
+    server, _ = make_server()
+    server.on_utterance("Відкрий Edge")
+    frame_id = server.agent.waiting_frame
+    server.handle(
+        {
+            "type": "frame",
+            "id": frame_id,
+            "png_base64": "",
+            "width": 10,
+            "height": 10,
+            "screen": {"x": 0, "y": 0, "width": 10, "height": 10},
+        }
+    )
+    assert server.voice.said == ["Готово"]
+
+
+def test_listen_pauses_and_holds_the_mic():
+    server, _ = make_server()
+    server.on_utterance("Відкрий Edge")
+    server.handle({"type": "listen", "active": True})
+    assert server.agent.paused and server.voice.held == [True]
+
+
+def test_spoken_stop_ends_the_task():
+    server, out = make_server()
+    server.on_utterance("Відкрий Edge")
+    server.on_utterance("стоп")
+    assert json.loads(out.getvalue().splitlines()[-1]) == {"type": "stop", "reason": "user_input"}

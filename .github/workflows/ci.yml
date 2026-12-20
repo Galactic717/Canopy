@@ -28,6 +28,10 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run pytest
       - run: uv run ruff check ../evals && uv run pytest ../evals/bench --rootdir ../evals/bench
+      # The voice extra: Pipecat processors against the real library.
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y portaudio19-dev
+      - run: uv sync --locked --extra voice && uv run pytest tests/test_voice_pipeline.py
 
   frontend:
     name: Desktop UI

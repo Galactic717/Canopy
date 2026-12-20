@@ -65,6 +65,18 @@ The agent talks to a local OpenAI-compatible server. Settings, all optional:
 | `CANOPY_HANDS_COORDS` | `pixel` | How the model reports points: `pixel`, `norm1` or `norm1000` |
 | `CANOPY_DATA_DIR` | `%APPDATA%\Canopy` | Where the audit log is kept |
 
+Voice (optional): install the extra and download the speech models once
+(about 0.8 GB), then hold Ctrl+Alt+Space and speak.
+
+```sh
+cd core && uv sync --extra voice
+CANOPY_DEV=1 uv run python -m canopy_core.models download
+```
+
+`CANOPY_VOICE` picks the mode: `ptt` (default, push to talk), `always` or `off`.
+`CANOPY_DEV=1` allows model files whose revision is not pinned yet; every file
+is still checked against the hash the Hub lists.
+
 While the agent runs, pressing Esc twice stops it. On Windows the agent
 cannot control windows that run as administrator, because Windows blocks input
 from normal apps to elevated ones; that is intended. (On macOS the app asks for

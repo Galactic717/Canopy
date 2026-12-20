@@ -82,6 +82,8 @@ fn on_core_event(app: &AppHandle, event: Event) {
     let state = app.state::<AppState>();
     match event {
         Event::FrameRequest { id } => {
+            // A task is running (it may have started by voice): arm the Esc stop.
+            begin_session(app);
             let reply = match MainDisplay.capture() {
                 Ok(frame) => Event::Frame {
                     png_base64: frame.png_base64(),
@@ -128,12 +130,17 @@ fn on_core_event(app: &AppHandle, event: Event) {
             to_ui(app, reply);
         }
         Event::Stop { reason } => {
+            // The core ended the task: nothing it sent earlier may still run.
+            state.stop.store(true, Ordering::SeqCst);
             end_session(app);
             to_ui(app, Event::Stop { reason });
         }
         // Only the shell's own UI can confirm or start a task; the same events
         // from the core are ignored.
-        Event::ConfirmResponse { .. } | Event::UserMessage { .. } | Event::Frame { .. } => {}
+        Event::ConfirmResponse { .. }
+        | Event::UserMessage { .. }
+        | Event::Frame { .. }
+        | Event::Listen { .. } => {}
         other => to_ui(app, other),
     }
 }
@@ -176,6 +183,21 @@ fn confirm_response(
     )
 }
 
+/// Push to talk, from the hotkey or the UI button. Pressing clears an earlier
+/// stop, since the next utterance may be a new task.
+fn set_listening(app: &AppHandle, active: bool) {
+    let state = app.state::<AppState>();
+    if active {
+        state.stop.store(false, Ordering::SeqCst);
+    }
+    let _ = to_core(&state, &Event::Listen { active });
+}
+
+#[tauri::command]
+fn listen(app: AppHandle, active: bool) {
+    set_listening(&app, active);
+}
+
 #[tauri::command]
 fn stop(app: AppHandle, reason: String) {
     stop_now(&app, &reason);
@@ -184,7 +206,15 @@ fn stop(app: AppHandle, reason: String) {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let shortcuts = tauri_plugin_global_shortcut::Builder::new()
-        .with_handler(|app, _shortcut, event| {
+        .with_handler(|app, shortcut, event| {
+            let ptt = hotkeys::PUSH_TO_TALK
+                .parse::<tauri_plugin_global_shortcut::Shortcut>()
+                .map(|s| &s == shortcut)
+                .unwrap_or(false);
+            if ptt {
+                set_listening(app, event.state() == ShortcutState::Pressed);
+                return;
+            }
             if event.state() != ShortcutState::Pressed {
                 return;
             }
@@ -216,6 +246,14 @@ pub fn run() {
                 esc: Mutex::new(DoubleEsc::default()),
                 core: Mutex::new(None),
             });
+            if let Err(e) = app.global_shortcut().register(hotkeys::PUSH_TO_TALK) {
+                to_ui(
+                    app.handle(),
+                    Event::Error {
+                        message: format!("не вдалося зареєструвати Ctrl+Alt+Space: {e}"),
+                    },
+                );
+            }
             let handle = app.handle().clone();
             match Sidecar::spawn(move |event| on_core_event(&handle, event)) {
                 Ok(core) => *app.state::<AppState>().core.lock().unwrap() = Some(core),
@@ -233,6 +271,7 @@ pub fn run() {
             request_permissions,
             user_message,
             confirm_response,
+            listen,
             stop
         ])
         .build(tauri::generate_context!())

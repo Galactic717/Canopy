@@ -20,20 +20,29 @@ per line on the core's stdin and stdout (`protocol/schema/event.schema.json`).
 The core logs to stderr only. No local port is opened, so another program on
 the machine cannot send the core a task or answer a confirmation. The client
 also ignores any `confirm_response` that comes from the core: only its own UI
-can confirm. Audio frames will use a separate local channel in stage 2.
+can confirm. The core opens the microphone and speakers itself (Pipecat's
+local audio transport), so no audio passes through the protocol.
 
 ## Voice and text loop
 
 1. Microphone audio goes through Silero VAD and a smart-turn model that detect
    the end of an utterance. Chat text enters the same path as a
    `user_message` event.
-2. Parakeet v3 transcribes Ukrainian and English as a stream.
+2. Parakeet TDT 0.6B v3 (int8, through sherpa-onnx on the CPU) transcribes each
+   speech segment, Ukrainian or English.
 3. The orchestrator runs two channels in parallel. **Talker**: a conversational
    model that answers, asks for clarification and narrates steps. **Hands**: a
    GUI model that plans and performs actions.
-4. Piper speaks short replies. When the user starts talking, speech stops and
-   the action queue pauses.
-5. MVP latency targets on the standard profile: first voice reaction under
+4. Piper voices (through sherpa-onnx, not Piper's GPL-3.0 runtime) speak short
+   replies: each step, confirmation requests and the result. When the user
+   starts talking, speech stops and the agent pauses after the action in
+   flight. "Стоп" ends the task, "продовжуй" resumes it, and anything else is
+   added to the goal as a correction.
+5. Push to talk (Ctrl+Alt+Space or the Говорити button) is the default. The
+   always-on mode mutes the microphone while Canopy speaks, because there is no
+   echo cancellation yet. A spoken "так" cannot confirm a sensitive action;
+   confirmation stays a click in the window.
+6. MVP latency targets on the standard profile: first voice reaction under
    1.5 s, one action step under 3 s.
 
 ## Computer control

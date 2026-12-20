@@ -19,6 +19,7 @@ against in the MVP.
 | Runaway agent | A loop of clicks the user can't stop | Double Esc, global hotkey, Stop button; any user mouse movement takes control back. |
 | Credential exposure | The agent types or reads a password | Password fields and password managers are forbidden targets; the agent stops and hands control back. |
 | Command execution | A page persuades the model to open PowerShell or the Run dialog and type a command | Terminals, PowerShell, cmd and the registry editor are forbidden apps in both the core and the executor; Win+R, Win+X, Ctrl+Shift+Esc and Alt+F4 need confirmation; `open_app` only takes a plain app name and on Windows goes through the Start menu, never a shell. |
+| Spoken confirmation | Audio from a video or another person says "так, підтверджую" | Voice can pause, stop or correct a task, but a sensitive action is confirmed only by a click in Canopy's window; the executor checks that confirmation itself. |
 | Elevated windows | The agent tries to click a UAC prompt or an admin window | Windows blocks input from normal apps to elevated ones (UIPI); Canopy never runs elevated. |
 | Data leaving the machine | Frames sent to a cloud API | Local models by default; cloud adapters are off until the user turns them on; frames and audio are not stored. |
 | Compromised model download | A tampered weight file | Downloads are pinned in `models/manifest.json` with SHA-256 checksums. |

@@ -29,7 +29,16 @@ class ModelEntry:
     profiles: tuple[Profile, ...]
     languages: tuple[str, ...] = ()
     alternative: bool = False
-    sha256: str | None = None
+    revision: str | None = None
+    files: tuple[str, ...] = ()
+    runtime: str | None = None
+
+    @property
+    def repo(self) -> str:
+        """The Hugging Face repo id from source "hf:<owner>/<name>"."""
+        if not self.source.startswith("hf:"):
+            raise ValueError(f"{self.id}: only hf: sources are supported")
+        return self.source[3:]
 
 
 def load_manifest(path: Path = DEFAULT_MANIFEST) -> list[ModelEntry]:
@@ -43,7 +52,9 @@ def load_manifest(path: Path = DEFAULT_MANIFEST) -> list[ModelEntry]:
             profiles=tuple(Profile(p) for p in m["profiles"]),
             languages=tuple(m.get("languages", ())),
             alternative=m.get("alternative", False),
-            sha256=m.get("sha256"),
+            revision=m.get("revision"),
+            files=tuple(m.get("files", ())),
+            runtime=m.get("runtime"),
         )
         for m in data["models"]
     ]
@@ -53,6 +64,12 @@ class ModelRouter:
     def __init__(self, entries: list[ModelEntry], profile: Profile) -> None:
         self._entries = entries
         self.profile = profile
+
+    def get(self, model_id: str) -> ModelEntry:
+        for e in self._entries:
+            if e.id == model_id:
+                return e
+        raise LookupError(f"no model {model_id} in the manifest")
 
     def pick(self, role: Role, language: str | None = None) -> ModelEntry:
         """The primary model for a role on this profile (alternatives last)."""

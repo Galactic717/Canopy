@@ -137,10 +137,20 @@ pub enum Event {
     Error {
         message: String,
     },
+    Listen {
+        active: bool,
+    },
+    Transcript {
+        text: String,
+    },
+    Voice {
+        state: String,
+        message: String,
+    },
 }
 
 impl Event {
-    pub const TYPES: [&'static str; 11] = [
+    pub const TYPES: [&'static str; 14] = [
         "ready",
         "user_message",
         "frame_request",
@@ -152,6 +162,9 @@ impl Event {
         "stop",
         "agent_say",
         "error",
+        "listen",
+        "transcript",
+        "voice",
     ];
 }
 

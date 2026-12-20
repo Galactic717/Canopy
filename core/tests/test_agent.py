@@ -146,3 +146,47 @@ def test_long_waits_are_capped(ms):
     agent.start("wait")
     agent.on_frame(frame_for(events))
     assert events[-1]["action"]["ms"] == 5000
+
+
+def test_pause_holds_the_next_step_until_resume():
+    agent, events, _ = make(
+        Step(action={"kind": "scroll", "dy": -1}),
+        Step(done="ok"),
+    )
+    agent.start("scroll")
+    agent.on_frame(frame_for(events))
+    agent.pause()
+    agent.on_result(events[-1]["action"]["id"], True, None)
+    assert events[-1]["type"] == "action_request"  # no new frame while paused
+    agent.resume()
+    assert events[-1]["type"] == "frame_request"
+
+
+def test_answer_that_arrives_while_paused_is_dropped():
+    agent, events, hands = make(
+        Step(action={"kind": "click", "target": {"x": 1, "y": 1}}), Step(done="ok")
+    )
+    agent.start("x")
+    agent.pause()
+    agent.on_frame(frame_for(events))
+    assert "action_request" not in types(events)
+    agent.resume()
+    assert events[-1]["type"] == "frame_request"
+
+
+def test_spoken_correction_reaches_the_model():
+    agent, events, hands = make(Step(action={"kind": "scroll", "dy": -1}), Step(done="ok"))
+    agent.start("find the weather")
+    agent.on_frame(frame_for(events))
+    agent.pause()
+    agent.on_result(events[-1]["action"]["id"], True, None)
+    agent.add_instruction("в Києві")
+    agent.on_frame(frame_for(events))
+    assert any("в Києві" in line for line in hands.calls[1])
+
+
+def test_stop_by_user():
+    agent, events, _ = make(Step(done="ok"))
+    agent.start("x")
+    agent.stop_by_user()
+    assert events[-1] == {"type": "stop", "reason": "user_input"}

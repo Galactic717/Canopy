@@ -26,17 +26,27 @@ SETTLE_SECONDS = 0.5
 MAX_WAIT_MS = 5000
 
 
-def _summary(action: Action) -> str:
+def describe(action: Action) -> str:
+    """A short Ukrainian line for the transcript, the voice and confirmation cards."""
     target = action.target
-    name = target.name if target and target.name else None
-    if action.kind == ActionKind.TYPE:
-        return f"Ввести текст ({len(action.text or '')} символів)"
-    if action.kind == ActionKind.KEY:
-        return "Натиснути " + "+".join(action.keys)
-    if action.kind == ActionKind.OPEN_APP:
-        return f"Відкрити {action.app}"
-    where = f" «{name}»" if name else (f" у точці {target.x:.0f}, {target.y:.0f}" if target else "")
-    return f"{action.kind}{where}" + (f": {action.reason}" if action.reason else "")
+    name = f" «{target.name}»" if target and target.name else ""
+    kind = action.kind
+    if kind == ActionKind.TYPE:
+        return f"Ввожу текст ({len(action.text or '')} символів)"
+    if kind == ActionKind.KEY:
+        return "Натискаю " + "+".join(action.keys)
+    if kind == ActionKind.OPEN_APP:
+        return f"Відкриваю {action.app}"
+    if kind == ActionKind.SCROLL:
+        return "Прокручую сторінку"
+    if kind == ActionKind.WAIT:
+        return "Чекаю"
+    if kind == ActionKind.DRAG:
+        return "Перетягую"
+    if kind == ActionKind.ZOOM:
+        return "Придивляюся"
+    verb = "Двічі клацаю" if kind == ActionKind.DOUBLE_CLICK else "Клацаю"
+    return verb + (name or (f" у точці {target.x:.0f}, {target.y:.0f}" if target else ""))
 
 
 class Agent:
@@ -67,6 +77,8 @@ class Agent:
         self.failures = 0
         self.session = 0 if not hasattr(self, "session") else self.session + 1
         self.waiting_frame: str | None = None
+        self.paused = False
+        self.resume_needed = False
         self.pending: tuple[Action, Decision] | None = None
         self.in_flight: tuple[Action, Decision] | None = None
 
@@ -93,6 +105,37 @@ class Agent:
     def stop(self) -> None:
         with self._lock:
             self._reset()
+
+    def stop_by_user(self) -> None:
+        """The user said stop: end the task and tell the shell."""
+        with self._lock:
+            if self.busy:
+                self._finish("user_input", "Зупинився.")
+
+    def pause(self) -> None:
+        """The user started talking: finish the action in flight, then hold."""
+        with self._lock:
+            if self.busy:
+                self.paused = True
+
+    def resume(self) -> None:
+        with self._lock:
+            if not self.busy or not self.paused:
+                return
+            self.paused = False
+            idle = not (self.waiting_frame or self.pending or self.in_flight)
+            if self.resume_needed and idle:
+                self.resume_needed = False
+                self._request_frame()
+
+    def add_instruction(self, text: str) -> None:
+        """The user said something while the task runs: take it into account and go on."""
+        with self._lock:
+            if not self.busy:
+                return
+            self.goal = f"{self.goal}\nThe user added: {text}"
+            self.history.append(f"the user said: {text}")
+        self.resume()
 
     def on_frame(self, event: Event) -> None:
         with self._lock:
@@ -145,10 +188,10 @@ class Agent:
             self.in_flight = None
             self._log(action, decision, "ok" if ok else f"failed: {error}")
             if ok:
-                self.history.append(f"{_summary(action)}: done")
+                self.history.append(f"{describe(action)}: done")
             else:
                 self.failures += 1
-                self.history.append(f"{_summary(action)}: failed ({error})")
+                self.history.append(f"{describe(action)}: failed ({error})")
                 if error and "Stopped" in error:
                     return
                 if self.failures >= MAX_FAILURES:
@@ -167,8 +210,12 @@ class Agent:
     def _next_frame(self, session: int) -> None:
         time.sleep(self.settle)
         with self._lock:
-            if self.session == session and self.busy:
-                self._request_frame()
+            if self.session != session or not self.busy:
+                return
+            if self.paused:
+                self.resume_needed = True
+                return
+            self._request_frame()
 
     def _request_frame(self) -> None:
         self.waiting_frame = f"s{self.session}-f{self.steps}-{len(self.history)}"
@@ -201,6 +248,10 @@ class Agent:
         with self._lock:
             if self.session != session or not self.busy:
                 return  # stopped while the model was thinking
+            if self.paused:
+                # The screen may change while the user talks; decide again later.
+                self.resume_needed = True
+                return
             if step.done is not None:
                 self._finish("done", step.done)
                 return
@@ -234,7 +285,7 @@ class Agent:
                     {
                         "type": "confirm_request",
                         "action": action.to_dict(),
-                        "summary": _summary(action),
+                        "summary": describe(action),
                     }
                 )
                 return

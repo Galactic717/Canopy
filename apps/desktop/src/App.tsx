@@ -43,6 +43,8 @@ export function App() {
   const [pending, setPending] = useState<Pending | null>(null);
   const [running, setRunning] = useState(false);
   const [perms, setPerms] = useState<Permissions | null>(null);
+  const [voice, setVoice] = useState<{ state: string; message: string } | null>(null);
+  const [talking, setTalking] = useState(false);
 
   async function checkPermissions() {
     if (inTauri) setPerms(await invoke<Permissions>("permissions"));
@@ -63,6 +65,16 @@ export function App() {
             ...l,
             { who: "system", text: `Ядро ${payload.version} готове, профіль ${payload.profile}` },
           ]);
+          break;
+        case "transcript":
+          setRunning(true);
+          setLines((l) => [...l, { who: "user", text: payload.text }]);
+          break;
+        case "voice":
+          setVoice({ state: payload.state, message: payload.message });
+          if (payload.state === "off") {
+            setLines((l) => [...l, { who: "system", text: payload.message }]);
+          }
           break;
         case "error":
           setLines((l) => [...l, { who: "system", text: `Помилка: ${payload.message}` }]);
@@ -123,6 +135,12 @@ export function App() {
     if (inTauri) await invoke("confirm_response", { actionId, approved });
   }
 
+  async function talk(active: boolean) {
+    if (active === talking) return;
+    setTalking(active);
+    if (inTauri) await invoke("listen", { active });
+  }
+
   async function stop() {
     setRunning(false);
     setPending(null);
@@ -178,8 +196,21 @@ export function App() {
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           placeholder="Що зробити? Подвійний Esc зупиняє агента"
+          aria-label="Завдання для Canopy"
         />
         <button type="submit">Надіслати</button>
+        {voice && voice.state !== "off" && (
+          <button
+            type="button"
+            className={talking ? "talk on" : "talk"}
+            title="Утримуйте, щоб говорити (або Ctrl+Alt+Space)"
+            onPointerDown={() => void talk(true)}
+            onPointerUp={() => void talk(false)}
+            onPointerLeave={() => void talk(false)}
+          >
+            {talking ? "Слухаю…" : "Говорити"}
+          </button>
+        )}
       </form>
     </main>
   );

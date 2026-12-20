@@ -7,6 +7,8 @@
 use std::time::{Duration, Instant};
 
 pub const STOP_KEY: &str = "Escape";
+/// Hold to talk. Registered for the whole time the app runs.
+pub const PUSH_TO_TALK: &str = "ctrl+alt+Space";
 pub const DOUBLE_PRESS: Duration = Duration::from_millis(600);
 /// Presses this soon after the agent itself pressed Esc are its own.
 pub const OWN_PRESS: Duration = Duration::from_millis(250);
@@ -42,6 +44,14 @@ impl DoubleEsc {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn shortcuts_parse() {
+        use std::str::FromStr;
+        use tauri_plugin_global_shortcut::Shortcut;
+        assert!(Shortcut::from_str(PUSH_TO_TALK).is_ok());
+        assert!(Shortcut::from_str(STOP_KEY).is_ok());
+    }
 
     #[test]
     fn two_quick_presses_stop() {

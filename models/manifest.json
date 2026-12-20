@@ -1,22 +1,20 @@
 {
-  "version": 1,
-  "note": "Weights are downloaded on first run, never committed. sha256 values are pinned per release; null means not pinned yet and the downloader refuses to use the file outside development mode.",
+  "version": 2,
+  "note": "Weights are downloaded on first use, never committed. Each entry names a Hugging Face repo, the files to fetch (glob patterns) and a revision. Every file is checked against the hash the Hub lists for it (SHA-256 for large files, the git blob hash for small ones). A null revision means the newest commit and is allowed only with CANOPY_DEV=1; releases pin a commit.",
   "models": [
-    { "id": "holo-3.1-4b", "role": "hands", "source": "hf:Hcompany/Holo-3.1-4B", "license": "Apache-2.0", "profiles": ["small"], "sha256": null },
-    { "id": "holo-3.1-9b", "role": "hands", "source": "hf:Hcompany/Holo-3.1-9B", "license": "Apache-2.0", "profiles": ["standard"], "sha256": null },
-    { "id": "gui-owl-1.5-8b", "role": "hands", "source": "hf:mPLUG/GUI-Owl-1.5-8B-Instruct", "license": "MIT", "profiles": ["standard"], "alternative": true, "sha256": null },
-    { "id": "holo-3.1-35b-a3b", "role": "hands", "source": "hf:Hcompany/Holo-3.1-35B-A3B", "license": "Apache-2.0", "profiles": ["max"], "sha256": null },
-    { "id": "holo3-35b-a3b", "role": "hands", "source": "hf:Hcompany/Holo3-35B-A3B", "license": "Apache-2.0", "profiles": ["max"], "alternative": true, "sha256": null },
-
-    { "id": "qwen3.5-4b", "role": "talker", "source": "hf:Qwen/Qwen3.5-4B", "license": "Apache-2.0", "profiles": ["small"], "sha256": null },
-    { "id": "qwen3.5-9b", "role": "talker", "source": "hf:Qwen/Qwen3.5-9B", "license": "Apache-2.0", "profiles": ["standard"], "sha256": null },
-    { "id": "qwen3.8-27b", "role": "talker", "source": "hf:Qwen/Qwen3.8-27B", "license": "Apache-2.0", "profiles": ["max"], "sha256": null },
-
-    { "id": "qwen3.5-2b", "role": "judge", "source": "hf:Qwen/Qwen3.5-2B", "license": "Apache-2.0", "profiles": ["small", "standard"], "sha256": null },
-    { "id": "qwen3.5-4b-judge", "role": "judge", "source": "hf:Qwen/Qwen3.5-4B", "license": "Apache-2.0", "profiles": ["max"], "sha256": null },
-
-    { "id": "parakeet-tdt-0.6b-v3", "role": "stt", "source": "hf:nvidia/parakeet-tdt-0.6b-v3", "license": "CC-BY-4.0", "languages": ["uk", "en"], "profiles": ["small", "standard", "max"], "sha256": null },
-    { "id": "piper-uk_UA", "role": "tts", "source": "hf:rhasspy/piper-voices/uk/uk_UA", "license": "MIT", "languages": ["uk"], "profiles": ["small", "standard", "max"], "sha256": null },
-    { "id": "kokoro-82m", "role": "tts", "source": "hf:hexgrad/Kokoro-82M", "license": "Apache-2.0", "languages": ["en"], "profiles": ["small", "standard", "max"], "sha256": null }
+    {"id": "holo-3.1-4b", "role": "hands", "source": "hf:Hcompany/Holo-3.1-4B", "license": "Apache-2.0", "profiles": ["small"]},
+    {"id": "holo-3.1-9b", "role": "hands", "source": "hf:Hcompany/Holo-3.1-9B", "license": "Apache-2.0", "profiles": ["standard"]},
+    {"id": "gui-owl-1.5-8b", "role": "hands", "source": "hf:mPLUG/GUI-Owl-1.5-8B-Instruct", "license": "MIT", "profiles": ["standard"], "alternative": true},
+    {"id": "holo-3.1-35b-a3b", "role": "hands", "source": "hf:Hcompany/Holo-3.1-35B-A3B", "license": "Apache-2.0", "profiles": ["max"]},
+    {"id": "holo3-35b-a3b", "role": "hands", "source": "hf:Hcompany/Holo3-35B-A3B", "license": "Apache-2.0", "profiles": ["max"], "alternative": true},
+    {"id": "qwen3.5-4b", "role": "talker", "source": "hf:Qwen/Qwen3.5-4B", "license": "Apache-2.0", "profiles": ["small"]},
+    {"id": "qwen3.5-9b", "role": "talker", "source": "hf:Qwen/Qwen3.5-9B", "license": "Apache-2.0", "profiles": ["standard"]},
+    {"id": "qwen3.8-27b", "role": "talker", "source": "hf:Qwen/Qwen3.8-27B", "license": "Apache-2.0", "profiles": ["max"]},
+    {"id": "qwen3.5-2b", "role": "judge", "source": "hf:Qwen/Qwen3.5-2B", "license": "Apache-2.0", "profiles": ["small", "standard"]},
+    {"id": "qwen3.5-4b-judge", "role": "judge", "source": "hf:Qwen/Qwen3.5-4B", "license": "Apache-2.0", "profiles": ["max"]},
+    {"id": "parakeet-tdt-0.6b-v3-int8", "role": "stt", "source": "hf:csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8", "revision": null, "files": ["encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt"], "runtime": "sherpa-onnx", "license": "CC-BY-4.0", "languages": ["uk", "en"], "profiles": ["small", "standard", "max"]},
+    {"id": "piper-uk_UA-lada-x_low", "role": "tts", "source": "hf:csukuangfj/vits-piper-uk_UA-lada-x_low", "revision": null, "files": ["uk_UA-lada-x_low.onnx", "tokens.txt", "espeak-ng-data/**"], "runtime": "sherpa-onnx", "license": "MIT", "languages": ["uk"], "profiles": ["small", "standard", "max"]},
+    {"id": "piper-uk_UA-ukrainian_tts-medium", "role": "tts", "source": "hf:csukuangfj/vits-piper-uk_UA-ukrainian_tts-medium", "revision": null, "files": ["uk_UA-ukrainian_tts-medium.onnx", "tokens.txt", "espeak-ng-data/**"], "runtime": "sherpa-onnx", "license": "MIT", "languages": ["uk"], "profiles": ["small", "standard", "max"], "alternative": true},
+    {"id": "piper-en_US-amy-medium", "role": "tts", "source": "hf:csukuangfj/vits-piper-en_US-amy-medium", "revision": null, "files": ["en_US-amy-medium.onnx", "tokens.txt", "espeak-ng-data/**"], "runtime": "sherpa-onnx", "license": "MIT", "languages": ["en"], "profiles": ["small", "standard", "max"]}
   ]
 }

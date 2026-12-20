@@ -135,10 +135,10 @@ mod tests {
         assert!(matches!(rx.recv_timeout(wait), Ok(Event::Ready { .. })));
         core.send(&Event::UserMessage { text: "hi".into() })
             .unwrap();
-        assert!(matches!(
-            rx.recv_timeout(wait),
-            Ok(Event::FrameRequest { .. })
-        ));
+        // The core may report its voice state first.
+        let got_frame_request =
+            (0..5).any(|_| matches!(rx.recv_timeout(wait), Ok(Event::FrameRequest { .. })));
+        assert!(got_frame_request);
         core.kill();
     }
 }

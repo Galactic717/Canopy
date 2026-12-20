@@ -9,7 +9,7 @@ dependencies = []
 
 [project.optional-dependencies]
 # Voice pipeline (stage 2). Not needed for the stage 0 skeleton or its tests.
-voice = ["pipecat-ai>=1.18"]
+voice = ["pipecat-ai[local]>=1.18,<2", "sherpa-onnx>=2.0,<3", "numpy>=1.26"]
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.8"]

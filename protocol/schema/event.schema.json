@@ -235,6 +235,62 @@
         "type",
         "message"
       ]
+    },
+    {
+      "title": "listen",
+      "description": "Client → core: the push-to-talk key or button was pressed (active true) or released (false). Pressing it also pauses the agent.",
+      "properties": {
+        "type": {
+          "const": "listen"
+        },
+        "active": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "active"
+      ]
+    },
+    {
+      "title": "transcript",
+      "description": "Core → client: what the user said, as recognized, once their turn ended.",
+      "properties": {
+        "type": {
+          "const": "transcript"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "text"
+      ]
+    },
+    {
+      "title": "voice",
+      "description": "Core → client: whether voice is available, and in which mode.",
+      "properties": {
+        "type": {
+          "const": "voice"
+        },
+        "state": {
+          "enum": [
+            "ptt",
+            "always",
+            "off"
+          ]
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "state",
+        "message"
+      ]
     }
   ],
   "$defs": {

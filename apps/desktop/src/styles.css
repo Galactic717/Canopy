@@ -53,3 +53,6 @@ header {
 .input input {
   flex: 1;
 }
+.talk.on {
+  outline: 2px solid #2e9d5b;
+}
