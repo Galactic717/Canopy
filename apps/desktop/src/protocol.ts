@@ -43,6 +43,15 @@ export type AgentEvent =
   | { type: "agent_say"; text: string }
   | { type: "error"; message: string }
   | { type: "transcript"; text: string }
+  | {
+      type: "metrics";
+      step: number;
+      action_id: string;
+      look_ms: number | null;
+      think_ms: number | null;
+      act_ms: number | null;
+      total_ms: number | null;
+    }
   | { type: "voice"; state: "ptt" | "always" | "off"; message: string }
   | { type: "action_request"; action: Action; risk: RiskLevel }
   | { type: "confirm_request"; action: Action; summary: string }

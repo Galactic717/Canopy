@@ -15,8 +15,12 @@ Each turn you get the user's goal, the steps taken so far and a fresh screenshot
 To act:
 {{"thought": "<short reason>", "action": {{"kind": "<kind>", ...}}}}
 
+When the next steps are certain without looking again (focus a field, type,
+press enter), you may send up to 3 of them at once:
+{{"thought": "...", "actions": [{{...}}, {{...}}]}}
+
 Kinds and their fields:
-- click, double_click: "target": {{"x": <x>, "y": <y>}}
+- click, double_click: "target": {{"element": <number from the list>}} or {{"x": <x>, "y": <y>}}
 - type: "text": "<text to type into the focused field>"
 - key: "keys": ["cmd", "l"]  (modifiers first; names like enter, tab, esc, up)
 - scroll: "dy": <lines, negative is up>, optional "target": {{"x": <x>, "y": <y>}}
@@ -24,7 +28,8 @@ Kinds and their fields:
 - open_app: "app": "<application name>"
 - wait: "ms": <milliseconds, at most 5000>
 
-Coordinates are {coords_hint}.
+Coordinates are {coords_hint}. Prefer an element from the list below the
+screenshot when the one you want is there: it is exact, and its name is real.
 {platform_hint}
 
 When the goal is reached, or cannot be reached, reply:
@@ -51,11 +56,55 @@ PLATFORM_HINTS = {
 
 
 @dataclass(frozen=True)
+class Element:
+    """A usable element of the foreground window, in screen coordinates."""
+
+    id: int
+    role: str
+    name: str
+    x: float
+    y: float
+    width: float
+    height: float
+    focused: bool = False
+    password: bool = False
+
+    @classmethod
+    def from_dict(cls, d: dict[str, Any]) -> Element:
+        return cls(
+            id=int(d["id"]),
+            role=str(d.get("role", "")),
+            name=str(d.get("name", ""))[:80],
+            x=float(d["x"]),
+            y=float(d["y"]),
+            width=float(d["width"]),
+            height=float(d["height"]),
+            focused=bool(d.get("focused", False)),
+            password=bool(d.get("password", False)),
+        )
+
+    def center(self) -> tuple[float, float]:
+        return self.x + self.width / 2, self.y + self.height / 2
+
+
+@dataclass(frozen=True)
 class FrameInfo:
     png_base64: str
     width: int
     height: int
     screen: tuple[float, float, float, float]  # x, y, width, height
+    hash: str = ""
+    window: str = ""
+    elements: tuple[Element, ...] = ()
+
+    def to_image(self, x: float, y: float) -> tuple[int, int]:
+        """A screen point in screenshot pixels."""
+        sx, sy, sw, sh = self.screen
+        return round((x - sx) * self.width / sw), round((y - sy) * self.height / sh)
+
+    @property
+    def focused_password(self) -> bool:
+        return any(e.focused and e.password for e in self.elements)
 
 
 @dataclass(frozen=True)
@@ -63,6 +112,11 @@ class Step:
     action: dict[str, Any] | None = None
     done: str | None = None
     thought: str = ""
+    more: tuple[dict[str, Any], ...] = ()  # further actions to run without a new look
+
+    @property
+    def actions(self) -> list[dict[str, Any]]:
+        return ([self.action] if self.action else []) + list(self.more)
 
 
 class StepError(ValueError):
@@ -121,20 +175,65 @@ def to_screen(point: dict[str, Any], coords: str, frame: FrameInfo) -> dict[str,
     return {"x": round(sx + x * sw / frame.width, 1), "y": round(sy + y * sh / frame.height, 1)}
 
 
+MAX_BATCH = 3
+
+
+def resolve_target(value: dict[str, Any], coords: str, frame: FrameInfo) -> dict[str, Any]:
+    if "element" in value:
+        try:
+            wanted = int(value["element"])
+        except (TypeError, ValueError) as exc:
+            raise StepError("element must be a number from the list") from exc
+        element = next((e for e in frame.elements if e.id == wanted), None)
+        if element is None:
+            raise StepError(f"there is no element {wanted} in the list")
+        x, y = element.center()
+        # The real name travels with the action, so the safety rules see it.
+        return {"x": round(x, 1), "y": round(y, 1), "role": element.role, "name": element.name}
+    if "x" in value:
+        return to_screen(value, coords, frame)
+    return value
+
+
+def _prepare(action: Any, coords: str, frame: FrameInfo) -> dict[str, Any]:
+    if not isinstance(action, dict):
+        raise StepError("an action must be a JSON object")
+    action = dict(action)
+    for field in ("target", "to"):
+        value = action.get(field)
+        if isinstance(value, dict):
+            action[field] = resolve_target(value, coords, frame)
+    return action
+
+
 def parse_step(text: str, coords: str, frame: FrameInfo) -> Step:
     obj = first_json_object(text)
     thought = str(obj.get("thought", ""))[:300]
     if "done" in obj:
         return Step(done=str(obj["done"])[:500], thought=thought)
-    action = obj.get("action")
-    if not isinstance(action, dict):
+    if isinstance(obj.get("actions"), list) and obj["actions"]:
+        batch = [_prepare(a, coords, frame) for a in obj["actions"][:MAX_BATCH]]
+        return Step(action=batch[0], more=tuple(batch[1:]), thought=thought)
+    if "action" not in obj:
         raise StepError("the reply has neither action nor done")
-    action = dict(action)
-    for field in ("target", "to"):
-        value = action.get(field)
-        if isinstance(value, dict) and "x" in value:
-            action[field] = to_screen(value, coords, frame)
-    return Step(action=action, thought=thought)
+    return Step(action=_prepare(obj["action"], coords, frame), thought=thought)
+
+
+def element_list(frame: FrameInfo, coords: str = "pixel") -> str:
+    """The window's elements, with positions in the model's own coordinates."""
+    if not frame.elements:
+        return ""
+    lines = []
+    for e in frame.elements:
+        x, y = frame.to_image(*e.center())
+        if coords == "norm1":
+            x, y = round(x / frame.width, 3), round(y / frame.height, 3)
+        elif coords == "norm1000":
+            x, y = round(x * 1000 / frame.width), round(y * 1000 / frame.height)
+        flags = (" focused" if e.focused else "") + (" password" if e.password else "")
+        lines.append(f'[{e.id}] {e.role} "{e.name}" at ({x}, {y}){flags}')
+    header = f'Elements of the window "{frame.window}":' if frame.window else "Elements:"
+    return header + "\n" + "\n".join(lines)
 
 
 class ModelHands:
@@ -154,6 +253,7 @@ class ModelHands:
             platform_hint=PLATFORM_HINTS.get(self.platform, ""),
         )
         past = "\n".join(f"{n}. {h}" for n, h in enumerate(history[-12:], 1)) or "none yet"
+        elements = element_list(frame, self.coords)
         return [
             {"role": "system", "content": system},
             {
@@ -163,7 +263,10 @@ class ModelHands:
                         "type": "image_url",
                         "image_url": {"url": "data:image/png;base64," + frame.png_base64},
                     },
-                    {"type": "text", "text": f"Goal: {goal}\nSteps so far:\n{past}"},
+                    {
+                        "type": "text",
+                        "text": f"Goal: {goal}\nSteps so far:\n{past}\n{elements}",
+                    },
                 ],
             },
         ]

@@ -191,12 +191,20 @@ class PolicyEngine:
     def __init__(self, judge: Judge | None = None) -> None:
         self._judge = judge
 
-    def decide(self, action: Action, context: str = "", after_untrusted: bool = False) -> Decision:
+    def decide(
+        self,
+        action: Action,
+        context: str = "",
+        after_untrusted: bool = False,
+        focused_password: bool = False,
+    ) -> Decision:
         """Decide how to treat an action.
 
         ``after_untrusted`` is set when the plan was formed after reading
         third-party content (web pages, emails). It never lowers a level.
         """
+        if focused_password and action.kind == ActionKind.TYPE:
+            return Decision(RiskLevel.FORBIDDEN, "the focused field is a password box")
         risk, reason = classify(action)
         if risk == RiskLevel.FORBIDDEN:
             return Decision(risk, reason)

@@ -207,6 +207,8 @@ pub struct Executor<D: InputDriver> {
     driver: D,
     stop: Arc<AtomicBool>,
     confirmed: Confirmations,
+    /// Tells whether the focused field is a password box (None: cannot tell).
+    password_probe: fn() -> Option<bool>,
 }
 
 impl<D: InputDriver> Executor<D> {
@@ -215,6 +217,7 @@ impl<D: InputDriver> Executor<D> {
             driver,
             stop,
             confirmed,
+            password_probe: crate::a11y::focused_is_password,
         }
     }
 
@@ -225,6 +228,9 @@ impl<D: InputDriver> Executor<D> {
         let sensitive = check(action)?;
         if sensitive && !self.confirmed.take(&action.id) {
             return Err(ExecError::NeedsConfirmation("sensitive action"));
+        }
+        if action.kind == ActionKind::Type && (self.password_probe)() == Some(true) {
+            return Err(ExecError::Forbidden("the focused field is a password box"));
         }
         if action.kind == ActionKind::Wait {
             // Waits are cut short by a stop.
@@ -357,6 +363,16 @@ mod tests {
         let a = action(r#"{"id":"w","kind":"wait","ms":20}"#);
         assert_eq!(ex.execute(&a), Ok(()));
         assert!(ex.driver.0.is_empty());
+    }
+
+    #[test]
+    fn typing_into_a_password_box_is_refused() {
+        let (mut ex, _) = executor();
+        ex.password_probe = || Some(true);
+        let a = action(r#"{"id":"t","kind":"type","text":"hunter2"}"#);
+        assert!(matches!(ex.execute(&a), Err(ExecError::Forbidden(_))));
+        ex.password_probe = || Some(false);
+        assert_eq!(ex.execute(&a), Ok(()));
     }
 
     #[test]

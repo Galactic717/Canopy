@@ -86,6 +86,21 @@
         },
         "screen": {
           "$ref": "#/$defs/rect"
+        },
+        "hash": {
+          "type": "string",
+          "description": "Coarse hash of the picture; equal hashes mean the screen did not change."
+        },
+        "window": {
+          "type": "string",
+          "description": "Title of the foreground window."
+        },
+        "elements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/element"
+          },
+          "description": "Usable elements of the foreground window (UI Automation on Windows), in screen coordinates."
         }
       },
       "required": [
@@ -94,7 +109,8 @@
         "png_base64",
         "width",
         "height",
-        "screen"
+        "screen",
+        "hash"
       ]
     },
     {
@@ -291,6 +307,50 @@
         "state",
         "message"
       ]
+    },
+    {
+      "title": "metrics",
+      "description": "Core → client: how long one step took, in milliseconds (look: screenshot and its transfer; think: the model; act: the executor).",
+      "properties": {
+        "type": {
+          "const": "metrics"
+        },
+        "step": {
+          "type": "integer"
+        },
+        "action_id": {
+          "type": "string"
+        },
+        "look_ms": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "think_ms": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "act_ms": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "total_ms": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "step",
+        "action_id"
+      ]
     }
   ],
   "$defs": {
@@ -323,6 +383,48 @@
         },
         "height": {
           "type": "number"
+        }
+      }
+    },
+    "element": {
+      "type": "object",
+      "required": [
+        "id",
+        "role",
+        "name",
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "role": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        },
+        "focused": {
+          "type": "boolean"
+        },
+        "password": {
+          "type": "boolean"
         }
       }
     }

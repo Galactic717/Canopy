@@ -2,7 +2,7 @@
 name = "canopy-desktop"
 version = "0.0.1"
 edition = "2021"
-rust-version = "1.80"
+rust-version = "1.85"
 description = "Canopy desktop shell: overlay UI, screen capture, input and the action executor"
 license = "Apache-2.0"
 publish = false
@@ -23,3 +23,6 @@ xcap = "0.10"
 base64 = "0.23"
 tauri-plugin-global-shortcut = "2"
 image = { version = "0.25", default-features = false, features = ["png"] }
+
+[target.'cfg(windows)'.dependencies]
+uiautomation = "0.26"

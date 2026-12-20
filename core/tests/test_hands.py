@@ -44,3 +44,40 @@ def test_windows_prompt_mentions_ctrl():
     hands = ModelHands(client=None, model="m", platform="win32")
     system = hands.messages("goal", [], FRAME)[0]["content"]
     assert "Windows" in system and "ctrl" in system
+
+
+ELEMENTS = (
+    __import__("canopy_core.agent.hands", fromlist=["Element"]).Element(
+        id=7, role="button", name="Надіслати", x=1000, y=500, width=100, height=40
+    ),
+)
+WITH_ELEMENTS = FrameInfo(
+    png_base64="", width=1280, height=800, screen=(0, 0, 1440, 900), elements=ELEMENTS
+)
+
+
+def test_element_target_carries_the_real_name():
+    step = parse_step(
+        '{"action": {"kind": "click", "target": {"element": 7}}}', "pixel", WITH_ELEMENTS
+    )
+    assert step.action["target"] == {"x": 1050.0, "y": 520.0, "role": "button", "name": "Надіслати"}
+
+
+def test_unknown_element_is_an_error():
+    with pytest.raises(StepError):
+        parse_step(
+            '{"action": {"kind": "click", "target": {"element": 99}}}', "pixel", WITH_ELEMENTS
+        )
+
+
+def test_batch_is_capped_at_three():
+    text = '{"actions": [' + ",".join(['{"kind": "wait", "ms": 1}'] * 5) + "]}"
+    step = parse_step(text, "pixel", FRAME)
+    assert len(step.actions) == 3
+
+
+def test_element_list_uses_the_models_coordinates():
+    from canopy_core.agent.hands import element_list
+
+    assert "(933, 462)" in element_list(WITH_ELEMENTS, "pixel")
+    assert "(729, 578)" in element_list(WITH_ELEMENTS, "norm1000")

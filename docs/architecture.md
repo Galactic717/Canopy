@@ -47,18 +47,28 @@ local audio transport), so no audio passes through the protocol.
 
 ## Computer control
 
-- **Perception:** a 2–5 fps frame stream with change detection. The model gets a
-  new frame only when something changed, together with a compact snapshot of the
-  active window's accessibility tree.
+- **Perception:** the core asks for a frame when it needs one. Each frame is a
+  1280 px wide PNG of the main display, a coarse hash that ignores small changes
+  such as a blinking cursor, and up to 80 usable elements of the foreground
+  window from UI Automation on Windows (role, name, bounds, focus, password
+  flag). After an action that should change the screen, the core looks again
+  every 250 ms (up to four times) until the hash changes, instead of asking the
+  model about a screen that has not caught up.
 - **Actions:** a typed schema (`protocol/schema/action.schema.json`):
   `click`, `double_click`, `type`, `key`, `scroll`, `drag`, `open_app`, `wait`,
-  `zoom`. Coordinates are logical pixels.
-- **Targeting:** an accessibility element (role + name) first, model pixel
-  coordinates otherwise.
-- **Reflexes:** simple steps such as scrolling or pressing a button already found
-  run without calling the large model.
-- **Executor (Rust):** draws a "where I'll click" overlay, performs the action
-  and returns the result with a fresh frame.
+  `zoom`. Coordinates are in the screen space the frame reports.
+- **Targeting:** the model names an element by its number in the list when it
+  can; the core turns that into the element's centre and keeps its real name, so
+  the safety rules check "Надіслати" rather than a pixel. Pixel coordinates are
+  the fallback. A `{role, name}` target is looked up in the live tree by the shell.
+- **Reflexes:** when the next steps are certain (focus the address bar, type,
+  press Enter), the model may send up to three actions at once; they run one
+  after another without a new look or model call. A failed one drops the rest.
+- **Executor (Rust):** checks its deny-list and the confirmation, refuses to
+  type when the focused field is a password box, performs the action and
+  returns the result.
+- **Metrics:** every step reports how long the look, the model and the action
+  took; the panel shows the last step.
 
 ## Models and hardware profiles
 

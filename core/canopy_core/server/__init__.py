@@ -38,6 +38,7 @@ EVENT_TYPES = frozenset(
         "listen",
         "transcript",
         "voice",
+        "metrics",
     }
 )
 

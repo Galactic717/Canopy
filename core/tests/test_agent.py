@@ -157,7 +157,7 @@ def test_pause_holds_the_next_step_until_resume():
     agent.on_frame(frame_for(events))
     agent.pause()
     agent.on_result(events[-1]["action"]["id"], True, None)
-    assert events[-1]["type"] == "action_request"  # no new frame while paused
+    assert "frame_request" not in types(events)[2:]  # no new look while paused
     agent.resume()
     assert events[-1]["type"] == "frame_request"
 
@@ -190,3 +190,77 @@ def test_stop_by_user():
     agent.start("x")
     agent.stop_by_user()
     assert events[-1] == {"type": "stop", "reason": "user_input"}
+
+
+ELEMENTS = [
+    {
+        "id": 1,
+        "role": "edit",
+        "name": "Пароль",
+        "x": 0,
+        "y": 0,
+        "width": 50,
+        "height": 10,
+        "focused": True,
+        "password": True,
+    },
+    {"id": 2, "role": "button", "name": "Надіслати", "x": 60, "y": 0, "width": 30, "height": 10},
+]
+
+
+def test_three_planned_actions_run_without_new_looks():
+    agent, events, hands = make(
+        Step(
+            action={"kind": "key", "keys": ["ctrl", "l"]},
+            more=({"kind": "type", "text": "погода Київ"}, {"kind": "key", "keys": ["enter"]}),
+        ),
+        Step(done="ok"),
+    )
+    agent.start("weather")
+    agent.on_frame(frame_for(events))
+    for _ in range(3):
+        request = [e for e in events if e["type"] == "action_request"][-1]
+        agent.on_result(request["action"]["id"], True, None)
+    assert types(events).count("frame_request") == 2  # the first look and the one after the plan
+    assert len(hands.calls) == 1
+
+
+def test_failed_planned_action_drops_the_rest_of_the_plan():
+    agent, events, _ = make(
+        Step(action={"kind": "key", "keys": ["ctrl", "l"]}, more=({"kind": "type", "text": "x"},)),
+    )
+    agent.start("x")
+    agent.on_frame(frame_for(events))
+    agent.on_result(events[-1]["action"]["id"], False, "no window")
+    assert types(events).count("action_request") == 1
+    assert types(events)[-1] == "frame_request"
+
+
+def test_unchanged_screen_is_checked_again_before_asking_the_model():
+    agent, events, hands = make(
+        Step(action={"kind": "click", "target": {"x": 1, "y": 1}}), Step(done="ok")
+    )
+    agent.start("x")
+    agent.on_frame({**frame_for(events), "hash": "aaa"})
+    agent.on_result(events[-1]["action"]["id"], True, None)
+    agent.on_frame({**frame_for(events), "hash": "aaa"})  # nothing changed yet
+    assert len(hands.calls) == 1 and events[-1]["type"] == "frame_request"
+    agent.on_frame({**frame_for(events), "hash": "bbb"})
+    assert len(hands.calls) == 2
+
+
+def test_typing_into_a_focused_password_box_is_refused():
+    agent, events, _ = make(Step(action={"kind": "type", "text": "hunter2"}))
+    agent.start("log in")
+    agent.on_frame({**frame_for(events), "elements": ELEMENTS})
+    assert "action_request" not in types(events)
+    assert events[-1] == {"type": "stop", "reason": "policy"}
+
+
+def test_each_step_reports_its_timing():
+    agent, events, _ = make(Step(action={"kind": "scroll", "dy": -1}), Step(done="ok"))
+    agent.start("x")
+    agent.on_frame(frame_for(events))
+    agent.on_result(events[-1]["action"]["id"], True, None)
+    metrics = [e for e in events if e["type"] == "metrics"]
+    assert metrics and metrics[0]["total_ms"] is not None and metrics[0]["think_ms"] is not None

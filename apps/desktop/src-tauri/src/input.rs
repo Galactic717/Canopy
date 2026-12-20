@@ -71,10 +71,19 @@ fn is_modifier(key: &Key) -> bool {
 
 fn point(target: Option<&Target>) -> Result<(i32, i32), String> {
     let t = target.ok_or("action needs a target")?;
-    match (t.x, t.y) {
-        (Some(x), Some(y)) => Ok((x.round() as i32, y.round() as i32)),
-        _ => Err("element targets need the accessibility tree, which comes in stage 3".into()),
+    if let (Some(x), Some(y)) = (t.x, t.y) {
+        return Ok((x.round() as i32, y.round() as i32));
     }
+    // An element target: find it in the foreground window right now.
+    let name = t
+        .name
+        .as_deref()
+        .ok_or("a target needs x and y, or a name")?;
+    let snapshot = crate::a11y::snapshot();
+    let element = crate::a11y::best_match(&snapshot.elements, t.role.as_deref(), name)
+        .ok_or_else(|| format!("no element named {name:?} in the foreground window"))?;
+    let (x, y) = element.center();
+    Ok((x.round() as i32, y.round() as i32))
 }
 
 pub struct EnigoDriver;

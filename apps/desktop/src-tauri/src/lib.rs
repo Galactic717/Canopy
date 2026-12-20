@@ -1,4 +1,4 @@
-// The a11y and overlay modules are declared but not wired yet (stage 3 and 4).
+// The overlay module is declared but not wired yet (stage 4).
 #![allow(dead_code)]
 
 mod a11y;
@@ -84,12 +84,16 @@ fn on_core_event(app: &AppHandle, event: Event) {
         Event::FrameRequest { id } => {
             // A task is running (it may have started by voice): arm the Esc stop.
             begin_session(app);
+            let snapshot = a11y::snapshot();
             let reply = match MainDisplay.capture() {
                 Ok(frame) => Event::Frame {
                     png_base64: frame.png_base64(),
                     width: frame.width,
                     height: frame.height,
                     screen: frame.screen,
+                    hash: frame.hash,
+                    window: snapshot.window,
+                    elements: snapshot.elements,
                     id,
                 },
                 Err(e) => Event::Error {

@@ -45,6 +45,7 @@ export function App() {
   const [perms, setPerms] = useState<Permissions | null>(null);
   const [voice, setVoice] = useState<{ state: string; message: string } | null>(null);
   const [talking, setTalking] = useState(false);
+  const [lastStep, setLastStep] = useState<string>("");
 
   async function checkPermissions() {
     if (inTauri) setPerms(await invoke<Permissions>("permissions"));
@@ -66,6 +67,13 @@ export function App() {
             { who: "system", text: `Ядро ${payload.version} готове, профіль ${payload.profile}` },
           ]);
           break;
+        case "metrics": {
+          const s = (ms: number | null) => (ms === null ? "–" : (ms / 1000).toFixed(1));
+          setLastStep(
+            `крок ${payload.step}: ${s(payload.total_ms)} с (знімок ${s(payload.look_ms)}, модель ${s(payload.think_ms)}, дія ${s(payload.act_ms)})`,
+          );
+          break;
+        }
         case "transcript":
           setRunning(true);
           setLines((l) => [...l, { who: "user", text: payload.text }]);
@@ -152,6 +160,7 @@ export function App() {
       <header>
         <strong>Canopy</strong>
         <span className={running ? "dot on" : "dot"} aria-label={running ? "працює" : "очікує"} />
+        {lastStep && <small className="timing">{lastStep}</small>}
         <button className="stop" onClick={stop} disabled={!running}>
           Стоп
         </button>

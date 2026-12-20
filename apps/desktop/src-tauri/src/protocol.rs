@@ -109,6 +109,14 @@ pub enum Event {
         width: u32,
         height: u32,
         screen: Rect,
+        /// Coarse hash of the picture; equal hashes mean the screen did not change.
+        hash: String,
+        /// Title of the foreground window.
+        #[serde(default)]
+        window: String,
+        /// Usable elements of the foreground window, in screen coordinates.
+        #[serde(default)]
+        elements: Vec<crate::a11y::Element>,
     },
     ActionRequest {
         action: Action,
@@ -147,10 +155,22 @@ pub enum Event {
         state: String,
         message: String,
     },
+    Metrics {
+        step: u32,
+        action_id: String,
+        #[serde(default)]
+        look_ms: Option<u64>,
+        #[serde(default)]
+        think_ms: Option<u64>,
+        #[serde(default)]
+        act_ms: Option<u64>,
+        #[serde(default)]
+        total_ms: Option<u64>,
+    },
 }
 
 impl Event {
-    pub const TYPES: [&'static str; 14] = [
+    pub const TYPES: [&'static str; 15] = [
         "ready",
         "user_message",
         "frame_request",
@@ -165,6 +185,7 @@ impl Event {
         "listen",
         "transcript",
         "voice",
+        "metrics",
     ];
 }
 

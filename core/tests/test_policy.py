@@ -66,3 +66,9 @@ def test_forbidden_is_final():
 def test_typing_after_untrusted_content_needs_confirmation():
     d = PolicyEngine().decide(act(kind="type", text="x"), after_untrusted=True)
     assert d.needs_confirmation
+
+
+def test_focused_password_box_blocks_typing():
+    d = PolicyEngine().decide(act(kind="type", text="x"), focused_password=True)
+    assert not d.allowed
+    assert PolicyEngine().decide(act(kind="key", keys=["tab"]), focused_password=True).allowed
