@@ -1,0 +1,23 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "targets": ["nsis"],
+    "publisher": "Canopy contributors",
+    "license": "Apache-2.0",
+    "licenseFile": "../../../LICENSE",
+    "externalBin": ["binaries/uv"],
+    "resources": {
+      "bundle/core/": "core/",
+      "bundle/models/": "models/",
+      "../../../LICENSE": "LICENSE",
+      "../../../NOTICE": "NOTICE"
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["Ukrainian", "English"],
+        "displayLanguageSelector": true
+      }
+    }
+  }
+}

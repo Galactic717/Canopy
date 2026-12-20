@@ -1,0 +1,678 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/galactic717/canopy/protocol/schema/event.schema.json",
+  "title": "Event",
+  "description": "One line of JSON on the core's stdin or stdout. The desktop shell starts the core as a child process, so no local port is open that another program could drive.",
+  "type": "object",
+  "required": [
+    "type"
+  ],
+  "oneOf": [
+    {
+      "title": "ready",
+      "description": "Core → client: sent once at start-up.",
+      "properties": {
+        "type": {
+          "const": "ready"
+        },
+        "version": {
+          "type": "string"
+        },
+        "profile": {
+          "enum": [
+            "small",
+            "standard",
+            "max"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "version",
+        "profile"
+      ]
+    },
+    {
+      "title": "user_message",
+      "properties": {
+        "type": {
+          "const": "user_message"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "text"
+      ]
+    },
+    {
+      "title": "frame_request",
+      "description": "Core → client: capture the screen now.",
+      "properties": {
+        "type": {
+          "const": "frame_request"
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id"
+      ]
+    },
+    {
+      "title": "frame",
+      "description": "Client → core: a PNG screenshot of the main display, downscaled. `screen` is the display in the coordinate space that actions use; a point (px, py) in the image is (screen.x + px * screen.width / width, screen.y + py * screen.height / height).",
+      "properties": {
+        "type": {
+          "const": "frame"
+        },
+        "id": {
+          "type": "string"
+        },
+        "png_base64": {
+          "type": "string"
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "screen": {
+          "$ref": "#/$defs/rect"
+        },
+        "hash": {
+          "type": "string",
+          "description": "Coarse hash of the picture; equal hashes mean the screen did not change."
+        },
+        "window": {
+          "type": "string",
+          "description": "Title of the foreground window."
+        },
+        "elements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/element"
+          },
+          "description": "Usable elements of the foreground window (UI Automation on Windows), in screen coordinates."
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "png_base64",
+        "width",
+        "height",
+        "screen",
+        "hash"
+      ]
+    },
+    {
+      "title": "action_request",
+      "description": "Core → client: perform an action that passed the policy engine.",
+      "properties": {
+        "type": {
+          "const": "action_request"
+        },
+        "action": {
+          "$ref": "action.schema.json"
+        },
+        "risk": {
+          "$ref": "#/$defs/risk"
+        }
+      },
+      "required": [
+        "type",
+        "action",
+        "risk"
+      ]
+    },
+    {
+      "title": "confirm_request",
+      "description": "Core → client: show a confirmation card for a sensitive action.",
+      "properties": {
+        "type": {
+          "const": "confirm_request"
+        },
+        "action": {
+          "$ref": "action.schema.json"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "why": {
+          "type": "string",
+          "description": "Which rule or judge asked for the confirmation."
+        },
+        "window": {
+          "type": "string",
+          "description": "Title of the window the action happens in."
+        }
+      },
+      "required": [
+        "type",
+        "action",
+        "summary"
+      ]
+    },
+    {
+      "title": "confirm_response",
+      "description": "Client → core: the user's answer to a confirmation card.",
+      "properties": {
+        "type": {
+          "const": "confirm_response"
+        },
+        "action_id": {
+          "type": "string"
+        },
+        "approved": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "action_id",
+        "approved"
+      ]
+    },
+    {
+      "title": "action_result",
+      "description": "Client → core: what happened after the executor ran an action.",
+      "properties": {
+        "type": {
+          "const": "action_result"
+        },
+        "action_id": {
+          "type": "string"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "error": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "action_id",
+        "ok"
+      ]
+    },
+    {
+      "title": "stop",
+      "description": "Either side: the session ended or must end now (double Esc, Stop button, a policy stop, an error, the task is done, or the step limit was reached).",
+      "properties": {
+        "type": {
+          "const": "stop"
+        },
+        "reason": {
+          "enum": [
+            "user_hotkey",
+            "user_button",
+            "user_input",
+            "policy",
+            "error",
+            "done",
+            "step_limit"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "reason"
+      ]
+    },
+    {
+      "title": "agent_say",
+      "description": "Core → client: a line from the talker for the transcript (and TTS).",
+      "properties": {
+        "type": {
+          "const": "agent_say"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "text"
+      ]
+    },
+    {
+      "title": "error",
+      "description": "Either side: a line could not be read or handled. The session goes on.",
+      "properties": {
+        "type": {
+          "const": "error"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "message"
+      ]
+    },
+    {
+      "title": "listen",
+      "description": "Client → core: the push-to-talk key or button was pressed (active true) or released (false). Pressing it also pauses the agent.",
+      "properties": {
+        "type": {
+          "const": "listen"
+        },
+        "active": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "active"
+      ]
+    },
+    {
+      "title": "transcript",
+      "description": "Core → client: what the user said, as recognized, once their turn ended.",
+      "properties": {
+        "type": {
+          "const": "transcript"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "text"
+      ]
+    },
+    {
+      "title": "voice",
+      "description": "Core → client: whether voice is available, and in which mode.",
+      "properties": {
+        "type": {
+          "const": "voice"
+        },
+        "state": {
+          "enum": [
+            "ptt",
+            "always",
+            "off"
+          ]
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "state",
+        "message"
+      ]
+    },
+    {
+      "title": "metrics",
+      "description": "Core → client: how long one step took, in milliseconds (look: screenshot and its transfer; think: the model; act: the executor).",
+      "properties": {
+        "type": {
+          "const": "metrics"
+        },
+        "step": {
+          "type": "integer"
+        },
+        "action_id": {
+          "type": "string"
+        },
+        "look_ms": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "think_ms": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "act_ms": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "total_ms": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "step",
+        "action_id"
+      ]
+    },
+    {
+      "title": "models_request",
+      "description": "Client → core: send a `models` event describing the models and the model server.",
+      "properties": {
+        "type": {
+          "const": "models_request"
+        }
+      },
+      "required": [
+        "type"
+      ]
+    },
+    {
+      "title": "models",
+      "description": "Core → client: what the model window shows. Chat models (hands, talker, judge) run in the local model server; speech models are files Canopy downloads itself.",
+      "properties": {
+        "type": {
+          "const": "models"
+        },
+        "profile": {
+          "enum": [
+            "small",
+            "standard",
+            "max"
+          ]
+        },
+        "hardware": {
+          "type": "object",
+          "properties": {
+            "ram_gb": {
+              "type": "number"
+            },
+            "gpu_vram_gb": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "ram_gb",
+            "gpu_vram_gb"
+          ]
+        },
+        "server": {
+          "type": "object",
+          "properties": {
+            "url": {
+              "type": "string"
+            },
+            "reachable": {
+              "type": "boolean"
+            },
+            "models": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "url",
+            "reachable",
+            "models"
+          ]
+        },
+        "roles": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "selected": {
+                "type": "string"
+              },
+              "recommended": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "served": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "selected",
+              "served"
+            ]
+          }
+        },
+        "speech": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "role": {
+                "enum": [
+                  "stt",
+                  "tts"
+                ]
+              },
+              "languages": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "license": {
+                "type": "string"
+              },
+              "size_mb": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "recommended": {
+                "type": "boolean"
+              },
+              "pinned": {
+                "type": "boolean"
+              },
+              "state": {
+                "enum": [
+                  "ready",
+                  "missing",
+                  "downloading"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "role",
+              "state"
+            ]
+          }
+        }
+      },
+      "required": [
+        "type",
+        "profile",
+        "hardware",
+        "server",
+        "roles",
+        "speech"
+      ]
+    },
+    {
+      "title": "model_download",
+      "description": "Client → core: download one speech model from models/manifest.json.",
+      "properties": {
+        "type": {
+          "const": "model_download"
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id"
+      ]
+    },
+    {
+      "title": "model_progress",
+      "description": "Core → client: progress of a download started with model_download.",
+      "properties": {
+        "type": {
+          "const": "model_progress"
+        },
+        "id": {
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "downloading",
+            "ready",
+            "error"
+          ]
+        },
+        "done": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "state",
+        "done",
+        "total"
+      ]
+    },
+    {
+      "title": "settings_update",
+      "description": "Client → core: change saved settings. Keys: base_url (this computer only unless CANOPY_ALLOW_REMOTE_LLM=1), hands_model, talker_model, judge_model, coords. Environment variables still win.",
+      "properties": {
+        "type": {
+          "const": "settings_update"
+        },
+        "settings": {
+          "type": "object",
+          "properties": {
+            "base_url": {
+              "type": "string"
+            },
+            "hands_model": {
+              "type": "string"
+            },
+            "talker_model": {
+              "type": "string"
+            },
+            "judge_model": {
+              "type": "string"
+            },
+            "coords": {
+              "enum": [
+                "pixel",
+                "norm1",
+                "norm1000"
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "type",
+        "settings"
+      ]
+    }
+  ],
+  "$defs": {
+    "risk": {
+      "enum": [
+        "read",
+        "reversible",
+        "sensitive",
+        "forbidden"
+      ]
+    },
+    "rect": {
+      "type": "object",
+      "required": [
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        }
+      }
+    },
+    "element": {
+      "type": "object",
+      "required": [
+        "id",
+        "role",
+        "name",
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "role": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        },
+        "focused": {
+          "type": "boolean"
+        },
+        "password": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

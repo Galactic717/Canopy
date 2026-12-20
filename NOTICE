@@ -1,0 +1,6 @@
+Canopy
+Copyright 2026 The Canopy Authors
+
+This product includes software developed by The Canopy Authors.
+Model weights are not part of this repository; each model keeps its own
+license, listed in models/manifest.json.

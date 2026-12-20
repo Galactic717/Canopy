@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/galactic717/canopy/protocol/schema/action.schema.json",
+  "title": "Action",
+  "description": "One step the agent asks the client executor to perform. Coordinates are logical pixels of the main display.",
+  "type": "object",
+  "required": ["id", "kind"],
+  "properties": {
+    "id": { "type": "string", "minLength": 1, "description": "Unique id of this action within the session." },
+    "kind": {
+      "type": "string",
+      "enum": ["click", "double_click", "type", "key", "scroll", "drag", "open_app", "wait", "zoom"]
+    },
+    "target": { "$ref": "#/$defs/target" },
+    "to": { "$ref": "#/$defs/target", "description": "End point of a drag." },
+    "text": { "type": "string", "description": "Text to type (kind = type)." },
+    "keys": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1,
+      "description": "Key chord, e.g. [\"cmd\", \"c\"] (kind = key)."
+    },
+    "dx": { "type": "number", "description": "Horizontal scroll amount (kind = scroll)." },
+    "dy": { "type": "number", "description": "Vertical scroll amount (kind = scroll)." },
+    "app": { "type": "string", "description": "Application name or bundle id (kind = open_app)." },
+    "ms": { "type": "integer", "minimum": 0, "maximum": 60000, "description": "Wait duration (kind = wait)." },
+    "reason": { "type": "string", "description": "Short explanation shown in the overlay and the timeline." }
+  },
+  "allOf": [
+    { "if": { "properties": { "kind": { "enum": ["click", "double_click", "zoom"] } } }, "then": { "required": ["target"] } },
+    { "if": { "properties": { "kind": { "const": "type" } } }, "then": { "required": ["text"] } },
+    { "if": { "properties": { "kind": { "const": "key" } } }, "then": { "required": ["keys"] } },
+    { "if": { "properties": { "kind": { "const": "drag" } } }, "then": { "required": ["target", "to"] } },
+    { "if": { "properties": { "kind": { "const": "open_app" } } }, "then": { "required": ["app"] } },
+    { "if": { "properties": { "kind": { "const": "wait" } } }, "then": { "required": ["ms"] } }
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "target": {
+      "type": "object",
+      "description": "Where to act: an accessibility element, pixel coordinates, or both (the element wins).",
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "role": { "type": "string", "description": "Accessibility role, e.g. AXButton." },
+        "name": { "type": "string", "description": "Accessibility label or title." },
+        "app": { "type": "string", "description": "Owning application." }
+      },
+      "anyOf": [{ "required": ["x", "y"] }, { "required": ["role", "name"] }],
+      "additionalProperties": false
+    }
+  }
+}

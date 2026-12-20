@@ -1,0 +1,45 @@
+name: Bug report
+description: Something in Canopy does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: >
+        If the agent did something sensitive without asking, please report it
+        privately instead (Security → Report a vulnerability).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you asked Canopy to do, and what it did.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Canopy version
+      placeholder: "0.0.1"
+  - type: input
+    id: system
+    attributes:
+      label: Windows version, RAM and GPU
+      placeholder: "Windows 11 24H2, 32 GB, RTX 4070 12 GB"
+  - type: input
+    id: models
+    attributes:
+      label: Model server and models
+      placeholder: "Ollama 0.13, holo-3.1-9b, qwen3.5-9b"
+  - type: textarea
+    id: log
+    attributes:
+      label: Log lines
+      description: >
+        From the app's window, or the audit log in %APPDATA%\Canopy\audit.jsonl.
+        Remove anything private, such as text the agent typed.
+      render: text

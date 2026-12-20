@@ -1,0 +1,28 @@
+[package]
+name = "canopy-desktop"
+version = "0.0.1"
+edition = "2021"
+rust-version = "1.85"
+description = "Canopy desktop shell: overlay UI, screen capture, input and the action executor"
+license = "Apache-2.0"
+publish = false
+
+[lib]
+name = "canopy_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+enigo = "0.6"
+xcap = "0.10"
+base64 = "0.23"
+tauri-plugin-global-shortcut = "2"
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+[target.'cfg(windows)'.dependencies]
+uiautomation = "0.26"
