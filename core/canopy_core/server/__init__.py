@@ -178,6 +178,10 @@ def serve(lines: Iterable[str], server: Server) -> None:
 
 
 def main() -> None:
+    # The protocol is UTF-8 on every platform; Windows pipes default to the
+    # ANSI code page, which cannot carry Ukrainian text.
+    for stream in (sys.stdin, sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8", errors="replace")
     profile = choose_profile(detect_hardware())
     config = RuntimeConfig.from_env()
     hands = ModelHands(

@@ -51,7 +51,8 @@ def test_bad_lines_do_not_end_the_session():
 def test_runs_as_a_module(tmp_path):
     proc = subprocess.run(
         [sys.executable, "-m", "canopy_core.server"],
-        input='{"type":"stop","reason":"user_button"}\n',
+        input='{"type":"user_message","text":"привіт"}\n{"type":"stop","reason":"user_button"}\n',
+        encoding="utf-8",
         capture_output=True,
         text=True,
         timeout=30,
@@ -59,8 +60,9 @@ def test_runs_as_a_module(tmp_path):
         env={**os.environ, "CANOPY_DATA_DIR": str(tmp_path)},
     )
     types = [json.loads(line)["type"] for line in proc.stdout.splitlines()]
-    # No voice models in a fresh data dir: voice reports itself off.
-    assert types == ["ready", "voice"]
+    # No voice models in a fresh data dir: voice reports itself off (in Ukrainian,
+    # which must survive a Windows pipe).
+    assert types == ["ready", "voice", "frame_request"]
 
 
 class FakeVoice:
